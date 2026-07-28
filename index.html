@@ -255,6 +255,23 @@
             color: #bbb;
             text-align: center;
         }
+        
+        /* ССЫЛКА ДЛЯ РЕДАКТОРА */
+        .editor-link {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 12px;
+        }
+        .editor-link a {
+            color: #ccc;
+            text-decoration: none;
+            transition: color 0.2s;
+            letter-spacing: 0.3px;
+        }
+        .editor-link a:hover {
+            color: #a67c52;
+            text-decoration: underline;
+        }
  
         @media (max-width: 600px) {
             .container { padding: 20px 15px; }
@@ -314,6 +331,9 @@
  
     <div class="footer">
         Нажмите на фразеологизм для подробного разбора
+        <div class="editor-link">
+            <a href="#" id="editorAccess">Редактор</a>
+        </div>
     </div>
  
 </div>
@@ -338,23 +358,6 @@
         { word: "В свою голову", url: "frazeologizm.html?id=v-svoyu-golovu", group: "Действие / Поведение" },
         { word: "Валить / свалить с больной головы на здоровую", url: "frazeologizm.html?id=valit-s-bolnoy-golovy", group: "Действие / Поведение" },
         { word: "Вбивать / вбить в голову", url: "frazeologizm.html?id=vbivat-v-golovu", group: "Процесс обучения и воздействия" },
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         { word: "Витать в облаках", url: "frazeologizm.html?id=vitat-v-oblakah", group: "Состояние / Чувства" },
         { word: "Глаза разбегаются", url: "frazeologizm.html?id=glaza-razbegayutsya", group: "Состояние / Чувства" },
         { word: "Душа в пятки ушла", url: "frazeologizm.html?id=dusha-v-pyatki-ushla", group: "Состояние / Чувства" },
@@ -380,7 +383,7 @@
         { word: "Эзопов язык", url: "frazeologizm.html?id=ezopov-yazyk", group: "Коммуникация / Речь" },
         { word: "Яблоко раздора", url: "frazeologizm.html?id=yabloko-razdora", group: "Ситуация / Обстоятельства" }
     ];
-
+ 
     // ------------------------------------------------------------
     // ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ: получить "очищенное" слово для сортировки
     // Удаляем [, (, / и всё, что не является буквой или пробелом в начале
@@ -391,7 +394,7 @@
         // Если после удаления остались только спецсимволы, возвращаем исходное слово
         return cleaned || word;
     }
-
+ 
     // Получить первую значимую букву (игнорируем [, ( и пробелы)
     function getFirstLetter(word) {
         const clean = getCleanWord(word);
@@ -630,6 +633,19 @@
                 document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
             }
             updateStats(sorted.length);
+        }
+    });
+ 
+    // ------------------------------------------------------------
+    // 4. ДОСТУП РЕДАКТОРА (пароль 19122025)
+    // ------------------------------------------------------------
+    document.getElementById('editorAccess').addEventListener('click', function(e) {
+        e.preventDefault();
+        const password = prompt('Введите пароль для доступа к редактору:');
+        if (password === '19122025') {
+            window.location.href = 'redactor.html';
+        } else if (password !== null) {
+            alert('Неверный пароль. Доступ запрещён.');
         }
     });
  

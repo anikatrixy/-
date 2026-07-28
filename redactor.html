@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор фразеологизмов</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f3ef;
+            color: #2c2c2c;
+            padding: 30px 15px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px 35px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+        h1 {
+            font-size: 28px;
+            font-weight: 400;
+            border-bottom: 2px solid #e0d6c8;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+        h1 span { font-weight: 600; }
+        
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .toolbar select {
+            flex: 1;
+            padding: 12px 18px;
+            font-size: 16px;
+            border: 2px solid #e0d6c8;
+            border-radius: 12px;
+            background: #faf8f6;
+            min-width: 200px;
+        }
+        .toolbar button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: #a67c52;
+            color: white;
+        }
+        .btn-primary:hover { background: #8b6542; }
+        .btn-danger {
+            background: #c0392b;
+            color: white;
+        }
+        .btn-danger:hover { background: #a93226; }
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-success:hover { background: #1e8449; }
+        .btn-secondary {
+            background: #e0d6c8;
+            color: #2c2c2c;
+        }
+        .btn-secondary:hover { background: #d0c4b4; }
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+        .btn-warning:hover { background: #d68910; }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 15px 20px;
+            margin-top: 20px;
+        }
+        .form-grid label {
+            font-weight: 600;
+            padding-top: 8px;
+            color: #555;
+        }
+        .form-grid input, .form-grid textarea, .form-grid select {
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 2px solid #e0d6c8;
+            border-radius: 10px;
+            background: #faf8f6;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+        .form-grid input:focus, .form-grid textarea:focus {
+            border-color: #a67c52;
+            background: white;
+            outline: none;
+        }
+        .form-grid textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .form-grid .full-width {
+            grid-column: 1 / -1;
+        }
+        .form-grid .hint {
+            font-size: 12px;
+            color: #999;
+            padding-top: 4px;
+        }
+        
+        .actions {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 2px solid #e0d6c8;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .actions button {
+            padding: 14px 32px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-weight: 500;
+            display: none;
+        }
+        .status.success {
+            display: block;
+            background: #d5f5e3;
+            color: #1a7a42;
+            border: 2px solid #82e0aa;
+        }
+        .status.error {
+            display: block;
+            background: #fadbd8;
+            color: #922b21;
+            border: 2px solid #f1948a;
+        }
+        .status.info {
+            display: block;
+            background: #d6eaf8;
+            color: #1a5276;
+            border: 2px solid #85c1e9;
+        }
+        
+        .back-link {
+            margin-top: 20px;
+            display: inline-block;
+            color: #a67c52;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        
+        .import-export {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 700px) {
+            .container { padding: 20px 15px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-grid label { padding-top: 0; }
+            .actions { flex-direction: column; }
+            .actions button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>✏️ <span>Редактор</span> фразеологизмов</h1>
+    
+    <div class="toolbar">
+        <select id="phraseSelect">
+            <option value="">-- Выберите фразеологизм для редактирования --</option>
+        </select>
+        <button class="btn-success" onclick="createNew()">➕ Создать новый</button>
+        <button class="btn-danger" onclick="deletePhrase()">🗑️ Удалить</button>
+    </div>
+    
+    <div id="status" class="status"></div>
+    
+    <form id="editorForm" class="form-grid">
+        <label for="idField">ID (уникальный ключ):</label>
+        <div>
+            <input type="text" id="idField" placeholder="например: antik-s-gvozdikoy" pattern="[a-z0-9-]+">
+            <div class="hint">Только латиница, цифры и дефисы</div>
+        </div>
+        
+        <label for="nameField">Название фразеологизма:</label>
+        <input type="text" id="nameField" placeholder="Антик с гвоздикой [с мармеладом]">
+        
+        <label for="syntaxField">Синтаксис:</label>
+        <input type="text" id="syntaxField" placeholder="Фразеологизм со структурой словосочетания...">
+        
+        <label for="componentsField">Компоненты (JSON):</label>
+        <textarea id="componentsField" rows="3" placeholder='[{"word":"Антик","concept":"описание"}]'></textarea>
+        
+        <label for="meaningField">Значение:</label>
+        <textarea id="meaningField" rows="3" placeholder="Сама прелесть, восторг..."></textarea>
+        
+        <label for="semanticGroupField">Семантическая группа:</label>
+        <input type="text" id="semanticGroupField" placeholder="Характеристика внешности и поведения">
+        
+        <label for="semgramClassField">Семантический класс:</label>
+        <input type="text" id="semgramClassField" placeholder="Субстантивный (именной) фразеологизм...">
+        
+        <label for="etymologyField">Этимология:</label>
+        <textarea id="etymologyField" rows="3" placeholder="Происхождение фразеологизма..."></textarea>
+        
+        <label for="synonymsField">Синонимы (через запятую):</label>
+        <input type="text" id="synonymsField" placeholder="старомодный чудак, реликт прошлого">
+        
+        <label for="antonymsField">Антонимы (через запятую):</label>
+        <input type="text" id="antonymsField" placeholder="модник, современный человек">
+        
+        <label for="examplesField">Примеры (JSON-массив):</label>
+        <textarea id="examplesField" rows="2" placeholder='["«Пример 1»", "«Пример 2»"]'></textarea>
+    </form>
+    
+    <div class="actions">
+        <button class="btn-primary" onclick="savePhrase()">💾 Сохранить изменения</button>
+        <button class="btn-secondary" onclick="clearForm()">🔄 Очистить форму</button>
+        <button class="btn-warning" onclick="exportData()">📤 Экспорт JSON</button>
+        <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Импорт JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    
+    <div class="import-export">
+        <span style="color:#999;font-size:13px;">💡 При импорте вся текущая база будет заменена</span>
+    </div>
+    
+    <a href="frazeologizm.html" class="back-link">← Вернуться к словарю</a>
+</div>
+
+<script>
+    // ------------------------------------------------------------
+    // 1. БАЗА ДАННЫХ (копия из frazeologizm.html)
+    // ------------------------------------------------------------
+    let dictionary = {
+        "belaya-vorona": {
+            name: "Белая ворона",
+            syntax: "Фразеологизм со структурой словосочетания: Именной тип (A+N)",
+            components: [
+                { word: "Белый", concept: "1. Цвета снега, молока, мела; 2. Очень светлый; светлее, чем обычно бывает определяемый этим словом предмет; 3. Лишённый интенсивности, дополнительной окраски или необычайно яркий, слепящий (о свете, освещении или источнике такого света, освещения); 4. Чистый." },
+                { word: "Ворона", concept: "1. Птица с чёрным или серовато-чёрным оперением, родственная во́рону, но живущая обычно около жилища человека; 2. Разг.-сниж. О рассеянном, невнимательном человеке; ротозей." }
+            ],
+            meaning: "Человек, резко выделяющийся чем-либо среди окружающих его людей, отличающийся чем-либо, не похожий на них.",
+            semantic_group: "Характеристика человека / социальная оценка",
+            semgram_class: "Субстантивный (именной) фразеологизм – выполняет в предложении роль подлежащего, дополнения или именной части сказуемого. Относится к классу «лицо».",
+            etymology: "Фразеологизм «белая ворона» (человек, резко отличающийся от окружающих) обязан своей этимологией римскому поэту Ювеналу (I–II век н.э.). В его 7-й сатире есть строка: «Раб может стать царём, пленник – триумфатором. Редко, но бывает… такая ворона белая». Ювенал имел в виду, что белые вороны в природе встречаются исключительно редко (из-за альбинизма), поэтому это стало символом уникального исключения. В русский язык выражение попало через латинскую поговорку «rara avis» (редкая птица), но закрепилось именно в дословном переводе как «белая ворона», став устойчивым оборотом с оттенком чуждости и непохожести.",
+            synonyms: ["не такой как все", "чудак", "оригинал", "белая кость", "выпадающий из общей массы"],
+            antonyms: ["свой в доску", "как все", "средний", "обычный", "стандартный"],
+            examples: [
+                "«Он оешил остаться в «Вилла-Родэ» до утра и, чтобы как-нибудь скоротать время и не чувствовать себя белой вороной, перестал отказываться от шампанского (И. Кремлев Большевики).»"
+                
+            ]
+        },
+        "antik-s-gvozdikoy": {
+            name: "Антик с гвоздикой [с мармеладом]",
+            syntax: "Фразеологизм со структурой словосочетания: Именной тип (N+prep+N)",
+            components: [
+                { word: "Антик", concept: "древний артефакт, как правило, относящийся к греческой или римской Античности. Также так могут называть произведение искусства или материального быта обычно периода античности, нередко – осколок, фрагмент или даже гипсовый слепок." },
+                { word: "Гвоздика", concept: "дикорастущее и садовое травянистое растение с цветками различной окраски." }, 
+                { word: "Мармелад", concept: "1. Кондитерское изделие из фруктово-ягодного пюре, сваренного с сахаром, в виде желеобразной массы; 2. Конфета из такого кондитерского изделия." }
+            ],
+            meaning: "Сама прелесть, восторг. Шутливое выражение похвалы, высшей степени восхищения кем-либо или чем-либо.</strong> Употребляется с лёгкой иронией или симпатией.",
+            semantic_group: "Характеристика внешности и поведения",
+            semgram_class: "Субстантивный (именной) фразеологизм – выполняет в предложении роль подлежащего, дополнения или именной части сказуемого. Относится к классу 'лицо'.",
+            etymology: "Выражение «антик с гвоздикой» уходит корнями в торговый жаргон. В XVIII веке слово «антик» (от лат. antiquus – «древний») обозначало памятник старины, а затем распространилось на всё, что несёт отпечаток прошлого, включая чудаковатых и старомодных людей. В профессиональной среде появлялись яркие обороты вроде «антик маре» или «антик маре с гвоздикой», чтобы подчеркнуть исключительность предмета. По одной из версий, это связано с дорогой тканью «антик-муар» – шёлком с переливчатыми разводами, из которого шили орденские ленты. Именно эти узоры породили в народе шутливые фразы «с мармеладом» и «с гвоздикой» для обозначения чего-то восхитительного. Позже выражение сократилось до привычного нам «антик с гвоздикой», но приобрело уже заметный ироничный подтекст.",
+            synonyms: ["старомодный чудак", "реликт прошлого", "музейный экспонат", "человек из прошлого века"],
+            antonyms: ["модник", "современный человек", "стильный", "законодатель мод"],
+            examples: [
+                "«Отведай нашей двинской семужки, будет получше вашей почорской. И сальце малороссийское – антик с гвоздикой (Мамин Сибиряк, В некоторое время)»"
+            ]
+        },
+        "bit-baklushi": {
+            name: "Бить баклуши",
+            syntax: "Фразеологизм со структурой словосочетания:Глагольный тип(гл. + сущ.)",
+            components: [
+                { word: "бить", concept: "действие, означающее раскалывание или выполнение лёгкой работы" },
+                { word: "баклуши", concept: "деревянные чурки, заготовки для вырезания ложек (символ лёгкой работы)" }
+            ],
+            meaning: "Бездельничать, заниматься пустяками, ничего не делать. Изначально — раскалывать полено на заготовки (лёгкая работа).",
+            semantic_group: "Действие/бездействие",
+            semgram_class: "Глагольный фразеологизм — выполняет в предложении роль сказуемого. Относится к классу 'деятельность'.",
+            etymology: "В Древней Руси «баклуша» — это чурка для вырезания ложки. Раскалывание полена на баклуши считалось самой лёгкой и простой работой, которую поручали подмастерьям. Со временем «бить баклуши» стало означать не работу, а безделье.",
+            synonyms: ["бездельничать", "лентяйничать", "сидеть сложа руки", "слоняться без дела", "праздность"],
+            antonyms: ["работать не покладая рук", "трудиться в поте лица", "пахать как лошадь"],
+            examples: [
+                "«Вместо работы он весь день бьёт баклуши.»",
+                "«Хватит бить баклуши, берись за дело!»",
+                "«Они били баклуши до самого вечера, так ничего и не сделав.»"
+            ]
+        },
+        "delat-iz-muhi-slona": {
+            name: "Делать / сделать из мухи слона",
+            syntax: "Глагольное сочетание (гл. + предлог + сущ. + предлог + сущ.)",
+            components: [
+                { word: "делать", concept: "действие преобразования, создания чего-то" },
+                { word: "муха", concept: "нечто мелкое, незначительное, пустяк" },
+                { word: "слон", concept: "нечто крупное, значительное, грандиозное" }
+            ],
+            meaning: "Сильно преувеличивать, придавать незначительному событию большое значение.",
+            semantic_group: "Эмоции / реакция на события",
+            semgram_class: "Глагольный фразеологизм — выполняет в предложении роль сказуемого. Относится к классу 'речевая деятельность / эмоции'.",
+            etymology: "Восходит к древнегреческой басне, где муха на колеснице хвасталась, что поднимает пыли больше слона. В русский язык выражение пришло через латынь (elephantem ex musca facere). Впервые зафиксировано в литературе в XVII веке.",
+            synonyms: ["преувеличивать", "раздувать из ничего", "гиперболизировать", "наводить тень на плетень"],
+            antonyms: ["преуменьшать", "занижать значимость", "игнорировать", "не придавать значения"],
+            examples: [
+                "«Ты опять делаешь из мухи слона, это просто мелкая опечатка.»",
+                "«Не стоит делать из мухи слона — проблема решается за пять минут.»",
+                "«Она вечно делает из мухи слона, из-за любой мелочи устраивает трагедию.»"
+            ]
+        },
+        "kak-s-gusya-voda": {
+            name: "[Слетать / сходить] как с гуся вода",
+            syntax: "Сравнительный оборот",
+            components: [
+                { word: "гусь", concept: "водоплавающая птица, перья которой покрыты жировой смазкой" },
+                { word: "вода", concept: "жидкость, которая скатывается с гусиных перьев, не смачивая их" }
+            ],
+            meaning: "1. кому. Нипочем, безразлично; не производит никакого впечатления, никак не действует на кого-либо; ничего не делается кому-либо; 2. с кого.Легко, быстро, бесследно исчезает, забывается и т. п. что-либо кем-либо.",
+            semantic_group: "Характеристика человека",
+            semgram_class: "Адвербиальный (наречный) фразеологизм — выполняет в предложении роль обстоятельства образа действия. Относится к классу 'состояние / качество'.",
+            etymology: "Перья водоплавающих птиц покрыты жировой смазкой, поэтому вода скатывается с них каплями. В русском языке выражение известно с XVI века. Обычно говорилось «как с гуся вода — не мается душа».",
+            synonyms: ["нипочём", "безразлично", "всё равно", "хоть бы что", "море по колено"],
+            antonyms: ["близко к сердцу", "переживать", "принимать близко", "волноваться"],
+            examples: [
+                "«Ему все замечания — как с гуся вода, он их просто игнорирует.»",
+                "«Слёзы с неё — как с гуся вода, ничто её не берёт.»",
+                "«Критика на него действует как с гуся вода — он невозмутим.»"
+            ]
+        },
+        "kot-v-meshke": {
+            name: "Покупать / купить кота в мешке",
+            syntax: "Именное сочетание (сущ. + предлог + сущ.)",
+            components: [
+                { word: "кот", concept: "животное, которое можно спрятать и выдать за другого зверя" },
+                { word: "мешок", concept: "ёмкость, скрывающая содержимое, символ неизвестности" }
+            ],
+            meaning: "Приобретать что-либо, не видя, не зная заранее ничего о качестве приобретаемого.",
+            semantic_group: "Ситуация / сделка",
+            semgram_class: "Субстантивный (именной) фразеологизм — выполняет в предложении роль подлежащего, дополнения или именной части сказуемого. Относится к классу 'абстрактное понятие / ситуация'.",
+            etymology: "Выражение связано со старым базарным обычаем — продавец засовывал кота в мешок и выдавал его за зайца. Покупатель не видел товар. Впервые упоминается в XVI веке в торговых книгах. Существует и во многих европейских языках (let the cat out of the bag — выпустить кота из мешка).",
+            synonyms: ["подстава", "лотерея", "свинья в мешке", "неизвестность", "темная лошадка"],
+            antonyms: ["проверенная вещь", "гарантия", "открытая информация", "ясность"],
+            examples: [
+                "«Покупать квартиру на фотографиях — это кот в мешке, нужно сначала посмотреть.»",
+                "«Он предлагает нам какой-то кот в мешке, даже не показывает товар.»",
+                "«Не соглашайся на кота в мешке, требуй полную информацию.»"
+            ]
+        }, 
+  "bedovaya-golova": {
+            name: "Бедовая голова (головушка)",
+            syntax: "Фразеологизм со структурой словосочетания: Именной тип (Adj+N)",
+            components: [
+{ word: "Бедовая", concept: "в данном контексте — не 'несчастная', а 'беспокойная', 'озорная', 'полная выдумок и авантюр' (от древнерусск. 'беда' — хлопоты, забота, риск)" },
+{ word: "Голова", concept: "символ ума, мышления, но в данном случае — средоточие нестандартных идей и безрассудных решений." }
+],
+            meaning: "Человек, склонный к риску, проказам, неожиданным выходкам и смелым решениям. Обычно с оттенком одобрения или снисходительной укоризны, когда за шалостями угадывается живой ум.",
+            semantic_group: "Характеристика личности по поведению",
+            semgram_class: "Субстантивный (именной) фразеологизм – выполняет роль подлежащего или именной части сказуемого. Класс 'лицо'.",
+            etymology: "Выражение родилось в народной среде, где 'беда' изначально значила 'труд', 'хлопоты', а не горе. Бедовый человек — тот, кто хлопочет, суетится, выдумывает, не сидит на месте. Позже смысл сместился в сторону удалой отчаянности, особенно в среде ямщиков и торговцев, где риск был частью профессии. Головушка — уменьшительно-ласкательная форма, смягчающая оценку.",
+            synonyms: ["сорви-голова", "отчаянный", "авантюрист", "проказник", "бешеный"],
+            antonyms: ["тихоня", "благоразумный", "осторожный", "домосед"],
+            examples: [
+"«Ну и бедовая у тебя голова, Петрович! Только ты мог додуматься печку на колёса поставить.»"
+]
+},
+"bez-golovy": {
+            name: "Без головы",
+            syntax: "Фразеологизм со структурой словосочетания: Именной тип (Prep+N)",
+            components: [
+{ word: "Голова", concept: "вместилище ума и рассудка; потеря этого органа метафорически означает утрату способности мыслить здраво." }
+],
+            meaning: "О крайней степени растерянности, суматохи или отсутствия здравого смысла. Употребляется, когда человек действует хаотично, забывает всё на свете или говорит вздор.",
+            semantic_group: "Состояние / Чувства",
+            semgram_class: "Адъективный (качественный) фразеологизм – выполняет роль обстоятельства или сказуемого. Класс 'состояние'.",
+            etymology: "Исконно русский оборот, связанный с бытовыми представлениями: если в доме нет хозяина (головы семьи) — беспорядок. В военном деле 'остаться без головы' значило лишиться командира, а значит — стратегии. Позже выражение сжалось и стало характеризовать любого человека, лишённого способности соображать в данный момент.",
+            synonyms: ["растерянный", "глупый", "бестолковый", "считает ворон", "витает в облаках"],
+            antonyms: ["головастый", "толковый", "собранный", "трезвомыслящий"],
+            examples: [
+"«Я сегодня совсем без головы: ключи в холодильник положил, а сам за дверь вышел.»"
+]
+},
+"brosatsya-v-golovu": {
+            name: "Бросаться / броситься в голову",
+            syntax: "Фразеологизм со структурой словосочетания: Глагольный тип (V+prep+N)",
+            components: [
+{ word: "Бросаться", concept: "резкое, стремительное действие — ударить, хлынуть, нахлынуть" },
+{ word: "Голова", concept: "вместилище сознания; 'ударить в голову' — о внезапном помутнении рассудка или сильном впечатлении." }
+],
+            meaning: "1. Сильно опьянеть или отравиться (о действии алкоголя или лекарств). 2. Внезапно охватить, овладеть сознанием (о чувствах, мыслях).",
+            semantic_group: "Состояние / Чувства",
+            semgram_class: "Глагольный фразеологизм – сказуемое. Класс 'процесс'.",
+            etymology: "Восходит к древней физиологической метафоре: кровь или пары 'бросаются' в голову, вызывая головокружение. В применении к мыслям — это образ внезапного озарения или навязчивой идеи, которая 'бьёт ключом' в сознании.",
+            synonyms: ["вскружить голову", "ударить в голову", "опьянить", "захватить"],
+            antonyms: ["оставить равнодушным", "пройти мимо сознания", "не заметить"],
+             examples: [
+"«После третьей рюмки коньяк бросился в голову, и я уже плохо соображал.»",
+"«Мысль о побеге бросилась ему в голову мгновенно.»"
+]
+},
+"buynaya-golova": {
+            name: "Буйная голова (головушка)",
+syntax: "Фразеологизм со структурой словосочетания: Именной тип (Adj+N)",
+components: [
+{ word: "Буйная", concept: "необузданная, непокорная, склонная к бунту или дикой удали (от санскр. 'bhūti' — сила, мощь)" },
+{ word: "Голова", concept: "носитель воли и страстей; голова, которая не слушается разума." }
+],
+meaning: "Человек необузданного, вспыльчивого, своевольного нрава. Часто — о лихом разбойнике, бунтаре или просто несдержанном парне.",
+semantic_group: "Характеристика человека",
+semgram_class: "Субстантивный (именной) фразеологизм – подлежащее или сказуемое. Класс 'лицо'.",
+etymology: "Древнерусское 'буй' — глупый, бешеный, своенравный. В фольклоре это постоянный эпитет разбойничьей вольницы (вспомним 'буйну голову сложить' в былинах). Позже оттенок опасности стёрся, и выражение стало почти шутливым, характеризующим горячий темперамент.",
+synonyms: ["горячая голова", "отчаянный", "непоседа", "забияка"],
+antonyms: ["смиренный", "тихий", "безропотный", "степенный"],
+examples: [
+"«Эх, буйная головушка! Опять в драку полез?»"
+]
+},
+"v-golovah":
+{
+            name: "В головах",
+syntax: "Фразеологизм со структурой словосочетания: Предложно-именной тип (Prep+N+pl.)",
+components: [
+{ word: "Голова", concept: "в данном случае — изголовье, место у головного конца кровати или стола." }
+],
+meaning: "Местоположение: у изголовья, в верхней части чего-либо. В разговоре часто означает 'во главе стола' или 'в начале очереди'.",
+semantic_group: "Пространственная характеристика",
+semgram_class: "Наречный фразеологизм – обстоятельство места. Класс 'пространство'.",
+etymology: "Архаичная форма местного падежа множественного числа. В крестьянских домах спали на лавках, и 'в головах' клали подушку или сундук. В общинной традиции 'садиться в головах' значило занимать почётное место ближе к хозяину или иконе.",
+synonyms: ["в изголовье", "во главе", "в начале"],
+antonyms: ["в ногах", "в конце", "на периферии"],
+examples: [
+"«На рушнике, в головах у покойника, лежал медный крест.»"
+]
+},
+                            "v-golovy": {
+           name: "В головы (голову)",
+            syntax: "Фразеологизм со структурой словосочетания: Предложно-именной тип (Prep+N)",
+            components: [
+{ word: "Голова", concept: "старший, вождь, глава (от древнегерм. 'haupt' — верх, начало)" }
+],
+            meaning: "В значение начальника, руководителя (устар.). Употребляется в конструкциях 'идти в головы' или 'выбрать в головы', то есть стать предводителем или старостой.",
+            semantic_group: "Социальная иерархия",
+            semgram_class: "Адвербиальный (обстоятельственный) фразеологизм – цели или направления. Класс 'позиция'.",
+            etymology: "Оборот уходит корнями в вечевую культуру Древней Руси, где 'голова' выбирался толпой ('головою' называли посадника). Позже осталось в диалектах и военных приказах ('голова стрелецкий').",
+            synonyms: ["в начальники", "в старосты", "в предводители"],
+            antonyms: ["в подчиненные", "в хвост"],
+            examples: [
+"«На сходе мужики решили в головы подать Ермолая, как самого грамотного.»"
+]
+},
+                                   "v-pervuyu-golovu": {
+name: "В первую голову",
+            syntax: "Фразеологизм со структурой словосочетания: Предложно-именной тип (Prep+Num+Adj+N)",
+            components: [
+{ word: "Первую", concept: "начальную, главную, стоящую вне очереди" },
+{ word: "Голова", concept: "здесь в значении 'очередь', 'порядок следования' (как в строю)." }
+],
+            meaning: "Прежде всего, в первую очередь, самым первым делом. Обозначает приоритет действия или лица.",
+            semantic_group: "Приоритет",
+            semgram_class: "Наречный фразеологизм – обстоятельство времени или образа действия. Класс 'порядок'.",
+            etymology: "От древней традиции построения войска или обоза: 'головой' называли передовой отряд. Идти в 'первой голове' — быть в авангарде. В гражданской жизни калька перешла в приоритет действий: сначала делаем это, а потом всё остальное.",
+            synonyms: ["в первую очередь", "прежде всего", "наперво", "в первую голову"],
+            antonyms: ["в последнюю очередь", "в хвосте", "после", "потом"],
+            examples: [
+"«В первую голову надо коней напоить, а уж потом самому чай греть.»"
+]
+},
+"v-svoyu-golovu":
+{
+name: "В свою голову",
+syntax: "Фразеологизм со структурой словосочетания: Предложно-именной тип (Prep+Pron+N)",
+components: [
+{ word: "Свою", concept: "принадлежащую лично субъекту, отдельную от других" },
+{ word: "Голова", concept: "рассудок, личное мнение, собственная воля." }
+],
+meaning: "По собственному разумению, на свой страх и риск, без совета с другими. Часто с оттенком самонадеянности или ответственности.",
+semantic_group: "Действие / Поведение",
+semgram_class: "Адвербиальный (обстоятельственный) фразеологизм – образа действия. Класс 'способ'.",
+etymology: "Закрепилось в судебной и крестьянской практике: 'отвечать головой' — собственной жизнью. Действовать 'в свою голову' — значит брать на себя всю полноту последствий, не перекладывая их на других.",
+synonyms: ["на свой риск", "своим умом", "без советчиков"],
+antonyms: ["по указке", "по чужому совету", "с оглядкой"],
+examples: [
+"«Не слушал отца, всё в свою голову сделал — теперь и расхлёбывай.»"
+]
+},
+"valit-s-bolnoy-golovy":
+{
+name: "Валить / свалить с больной головы на здоровую",
+syntax: "Фразеологизм со структурой словосочетания: Глагольный тип (V+prep+N+prep+N)",
+components: [
+{ word: "Валить (сваливать)", concept: "перекладывать, сбрасывать груз ответственности" },
+{ word: "Больная голова", concept: "собственная виновная или слабая сторона человека" },
+{ word: "Здоровая голова", concept: "невиновный, посторонний человек." }
+],
+meaning: "Перекладывать свою вину, ответственность или проблемы на другого, невинного человека.",
+semantic_group: "Действие / Поведение",
+semgram_class: "Глагольный фразеологизм – сказуемое. Класс 'действие'.",
+etymology: "Оборот построен на противопоставлении буквального врачебного смысла и бытовой метафоры. 'Больная голова' — нечто своё, ущербное, что нужно спрятать; 'здоровая голова' — чужой, на кого можно всё вылить. В крестьянской общине 'свалить' значило перенести тяжесть ноши, а тут — перенести тяжесть вины.",
+synonyms: ["переложить с больной головы на здоровую", "сделать козлом отпущения", "задать стрелочника"],
+antonyms: ["взять вину на себя", "ответить за свои поступки", "не подставлять"],
+examples: [
+"«Он опять прогулял, а теперь валит с больной головы на здоровую — говорит, что я ему неправильное расписание дал.»"
+]
+},
+"vbivat-v-golovu":
+{
+name: "Вбивать / вбить в голову",
+syntax: "Фразеологизм со структурой словосочетания: Глагольный тип (V+prep+N)",
+components: [
+{ word: "Вбивать (вколачивать)", concept: "грубое, насильственное действие — вдалбливать, заставлять запомнить силой" },
+{ word: "Голова", concept: "сознание, память, ученическая 'тахта' для знаний." }
+],
+meaning: "Настойчиво, порой грубо, заставлять кого-либо запомнить, усвоить или принять какую-либо мысль, правило или идею.",
+semantic_group: "Процесс обучения и воздействия",
+semgram_class: "Глагольный фразеологизм – сказуемое. Класс 'воздействие'.",
+etymology: "Исконно русское выражение, связанное с плотницким трудом: 'вбить клин' — закрепить намертво. Перенесённый смысл появился в педагогической среде XIX века, где 'вдалбливание' было синонимом зубрёжки. Вколачивать — более грубая версия того же оборота.",
+synonyms: ["вдалбливать", "зарубить на носу", "втемяшить", "навязать"],
+antonyms: ["не настаивать", "предоставить свободу мысли", "объяснить в общих чертах"],
+examples: [
+"«Учитель три урока вбивал нам в голову теорему Пифагора.»",
+"«Ему вколотили в голову, что он должен стать врачом, хотя он мечтал о театре.»"
+]
+}
+    };
+    
+    // ------------------------------------------------------------
+    // 2. ФУНКЦИИ РАБОТЫ С ФОРМОЙ
+    // ------------------------------------------------------------
+    
+    function loadSelect() {
+        const select = document.getElementById('phraseSelect');
+        const currentValue = select.value;
+        select.innerHTML = '<option value="">-- Выберите фразеологизм для редактирования --</option>';
+        Object.keys(dictionary).sort().forEach(id => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = `${id} — ${dictionary[id].name}`;
+            select.appendChild(option);
+        });
+        if (currentValue && dictionary[currentValue]) {
+            select.value = currentValue;
+        }
+    }
+    
+    function loadPhrase(id) {
+        const data = dictionary[id];
+        if (!data) return;
+        document.getElementById('idField').value = id;
+        document.getElementById('nameField').value = data.name || '';
+        document.getElementById('syntaxField').value = data.syntax || '';
+        document.getElementById('componentsField').value = JSON.stringify(data.components || [], null, 2);
+        document.getElementById('meaningField').value = data.meaning || '';
+        document.getElementById('semanticGroupField').value = data.semantic_group || '';
+        document.getElementById('semgramClassField').value = data.semgram_class || '';
+        document.getElementById('etymologyField').value = data.etymology || '';
+        document.getElementById('synonymsField').value = (data.synonyms || []).join(', ');
+        document.getElementById('antonymsField').value = (data.antonyms || []).join(', ');
+        document.getElementById('examplesField').value = JSON.stringify(data.examples || [], null, 2);
+        showStatus('info', 'Загружены данные для: ' + id);
+    }
+    
+    function clearForm() {
+        document.getElementById('idField').value = '';
+        document.getElementById('nameField').value = '';
+        document.getElementById('syntaxField').value = '';
+        document.getElementById('componentsField').value = '';
+        document.getElementById('meaningField').value = '';
+        document.getElementById('semanticGroupField').value = '';
+        document.getElementById('semgramClassField').value = '';
+        document.getElementById('etymologyField').value = '';
+        document.getElementById('synonymsField').value = '';
+        document.getElementById('antonymsField').value = '';
+        document.getElementById('examplesField').value = '';
+        document.getElementById('phraseSelect').value = '';
+        hideStatus();
+    }
+    
+    function createNew() {
+        clearForm();
+        document.getElementById('idField').focus();
+        showStatus('info', 'Введите уникальный ID и заполните все поля для нового фразеологизма');
+    }
+    
+    function showStatus(type, message) {
+        const status = document.getElementById('status');
+        status.className = 'status ' + type;
+        status.textContent = message;
+        status.style.display = 'block';
+        setTimeout(() => { status.style.display = 'none'; }, 8000);
+    }
+    
+    function hideStatus() {
+        document.getElementById('status').style.display = 'none';
+    }
+    
+    // ------------------------------------------------------------
+    // 3. СОХРАНЕНИЕ
+    // ------------------------------------------------------------
+    
+    function savePhrase() {
+        try {
+            const id = document.getElementById('idField').value.trim();
+            if (!id) {
+                showStatus('error', '❌ Введите ID фразеологизма');
+                return;
+            }
+            if (!/^[a-z0-9-]+$/.test(id)) {
+                showStatus('error', '❌ ID может содержать только латиницу, цифры и дефисы');
+                return;
+            }
+            
+            const name = document.getElementById('nameField').value.trim();
+            if (!name) {
+                showStatus('error', '❌ Введите название фразеологизма');
+                return;
+            }
+            
+            const components = JSON.parse(document.getElementById('componentsField').value || '[]');
+            if (!Array.isArray(components)) {
+                showStatus('error', '❌ Компоненты должны быть массивом');
+                return;
+            }
+            
+            const examples = JSON.parse(document.getElementById('examplesField').value || '[]');
+            if (!Array.isArray(examples)) {
+                showStatus('error', '❌ Примеры должны быть массивом');
+                return;
+            }
+            
+            const synonyms = document.getElementById('synonymsField').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s);
+            
+            const antonyms = document.getElementById('antonymsField').value
+                .split(',')
+                .map(s => s.trim())
+                .filter(s => s);
+            
+            const data = {
+                name: name,
+                syntax: document.getElementById('syntaxField').value.trim(),
+                components: components,
+                meaning: document.getElementById('meaningField').value.trim(),
+                semantic_group: document.getElementById('semanticGroupField').value.trim(),
+                semgram_class: document.getElementById('semgramClassField').value.trim(),
+                etymology: document.getElementById('etymologyField').value.trim(),
+                synonyms: synonyms,
+                antonyms: antonyms,
+                examples: examples
+            };
+            
+            dictionary[id] = data;
+            loadSelect();
+            document.getElementById('phraseSelect').value = id;
+            showStatus('success', '✅ Фразеологизм "' + name + '" успешно сохранён!');
+            
+            // Автоматически обновляем словарь на главной странице
+            syncToMainPage();
+            
+        } catch (e) {
+            showStatus('error', '❌ Ошибка при сохранении: ' + e.message);
+        }
+    }
+    
+    function deletePhrase() {
+        const id = document.getElementById('phraseSelect').value;
+        if (!id || !dictionary[id]) {
+            showStatus('error', '❌ Выберите фразеологизм для удаления');
+            return;
+        }
+        if (!confirm('Вы уверены, что хотите удалить "' + dictionary[id].name + '"?')) {
+            return;
+        }
+        delete dictionary[id];
+        loadSelect();
+        clearForm();
+        showStatus('success', '✅ Фразеологизм удалён');
+        syncToMainPage();
+    }
+    
+    // ------------------------------------------------------------
+    // 4. ЭКСПОРТ / ИМПОРТ
+    // ------------------------------------------------------------
+    
+    function exportData() {
+        const json = JSON.stringify(dictionary, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dictionary_backup_' + new Date().toISOString().slice(0,10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showStatus('success', '✅ Данные экспортированы');
+    }
+    
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (typeof data === 'object' && !Array.isArray(data)) {
+                    dictionary = data;
+                    loadSelect();
+                    clearForm();
+                    showStatus('success', '✅ Данные успешно импортированы! Всего фразеологизмов: ' + Object.keys(dictionary).length);
+                    syncToMainPage();
+                } else {
+                    showStatus('error', '❌ Неверный формат файла. Ожидается объект');
+                }
+            } catch (err) {
+                showStatus('error', '❌ Ошибка при импорте: ' + err.message);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+    
+    // ------------------------------------------------------------
+    // 5. СИНХРОНИЗАЦИЯ С ГЛАВНОЙ СТРАНИЦЕЙ
+    // ------------------------------------------------------------
+    
+    function syncToMainPage() {
+        // Сохраняем данные в localStorage для передачи на главную страницу
+        try {
+            localStorage.setItem('dictionary_data', JSON.stringify(dictionary));
+            // Также пытаемся обновить окно словаря, если оно открыто
+            if (window.opener && !window.opener.closed) {
+                window.opener.postMessage({
+                    type: 'updateDictionary',
+                    data: dictionary
+                }, '*');
+            }
+        } catch (e) {
+            // игнорируем ошибки localStorage
+        }
+    }
+    
+    // ------------------------------------------------------------
+    // 6. ОБРАБОТЧИКИ СОБЫТИЙ
+    // ------------------------------------------------------------
+    
+    document.getElementById('phraseSelect').addEventListener('change', function() {
+        if (this.value && dictionary[this.value]) {
+            loadPhrase(this.value);
+        } else {
+            clearForm();
+        }
+    });
+    
+    // Обработка сообщений от главной страницы
+    window.addEventListener('message', function(e) {
+        if (e.data && e.data.type === 'requestDictionary') {
+            e.source.postMessage({
+                type: 'dictionaryData',
+                data: dictionary
+            }, '*');
+        }
+    });
+    
+    // ------------------------------------------------------------
+    // 7. ИНИЦИАЛИЗАЦИЯ
+    // ------------------------------------------------------------
+    
+    // Проверяем, есть ли данные в localStorage (если словарь был обновлён из другого окна)
+    try {
+        const savedData = localStorage.getItem('dictionary_data');
+        if (savedData) {
+            const parsed = JSON.parse(savedData);
+            if (Object.keys(parsed).length > 0) {
+                dictionary = parsed;
+            }
+        }
+    } catch (e) {}
+    
+    loadSelect();
+    
+    // Если есть ID в URL (?id=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    const idFromUrl = urlParams.get('id');
+    if (idFromUrl && dictionary[idFromUrl]) {
+        document.getElementById('phraseSelect').value = idFromUrl;
+        loadPhrase(idFromUrl);
+    }
+    
+    console.log('📝 Редактор фразеологизмов загружен');
+    console.log('📚 Всего фразеологизмов:', Object.keys(dictionary).length);
+</script>
+</body>
+</html>

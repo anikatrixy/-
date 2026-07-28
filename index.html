@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Словарь фразеологизмов</title>
+    <style>
+        /* ОБЩИЙ СТИЛЬ */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f5f3ef;
+            color: #2c2c2c;
+            padding: 30px 15px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px 35px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+        }
+        h1 {
+            font-size: 32px;
+            font-weight: 400;
+            border-bottom: 2px solid #e0d6c8;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            letter-spacing: -0.5px;
+        }
+        h1 span { font-weight: 600; }
+ 
+        /* ПОИСК */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        #searchInput {
+            flex: 1;
+            padding: 14px 18px;
+            font-size: 18px;
+            border: 2px solid #e0d6c8;
+            border-radius: 60px;
+            outline: none;
+            background: #faf8f6;
+            transition: 0.2s;
+            min-width: 200px;
+        }
+        #searchInput:focus {
+            border-color: #a67c52;
+            background: white;
+        }
+        #searchBtn {
+            padding: 14px 32px;
+            font-size: 18px;
+            border: none;
+            border-radius: 60px;
+            background: #a67c52;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        #searchBtn:hover { background: #8b6542; }
+        #clearBtn {
+            padding: 14px 20px;
+            font-size: 18px;
+            border: 2px solid #e0d6c8;
+            border-radius: 60px;
+            background: transparent;
+            color: #666;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        #clearBtn:hover {
+            background: #f0ebe4;
+            border-color: #a67c52;
+        }
+ 
+        /* НАВИГАЦИЯ: АЛФАВИТ + ГРУППЫ */
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0d6c8;
+            flex-wrap: wrap;
+        }
+        .nav-tabs button {
+            padding: 12px 28px;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            background: transparent;
+            color: #666;
+            cursor: pointer;
+            transition: 0.2s;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+        .nav-tabs button:hover {
+            color: #2c2c2c;
+            background: #faf8f6;
+        }
+        .nav-tabs button.active {
+            color: #a67c52;
+            border-bottom-color: #a67c52;
+        }
+ 
+        .nav-content {
+            display: block;
+        }
+        .nav-content.hidden {
+            display: none;
+        }
+ 
+        /* АЛФАВИТ */
+        .alphabet {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 20px;
+            padding: 15px 0;
+            border-bottom: 1px dashed #e0d6c8;
+        }
+        .alphabet a {
+            display: inline-block;
+            width: 38px;
+            height: 38px;
+            line-height: 38px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 500;
+            color: #2c2c2c;
+            background: #f5f3ef;
+            border-radius: 50%;
+            text-decoration: none;
+            transition: 0.15s;
+        }
+        .alphabet a:hover {
+            background: #a67c52;
+            color: white;
+        }
+        .alphabet a.active-letter {
+            background: #a67c52;
+            color: white;
+        }
+ 
+        /* СЕМАНТИЧЕСКИЕ ГРУППЫ */
+        .group-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px 0;
+            border-bottom: 1px dashed #e0d6c8;
+        }
+        .group-list a {
+            display: inline-block;
+            padding: 8px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #2c2c2c;
+            background: #f5f3ef;
+            border-radius: 30px;
+            text-decoration: none;
+            transition: 0.15s;
+            border: 2px solid transparent;
+        }
+        .group-list a:hover {
+            background: #a67c52;
+            color: white;
+        }
+        .group-list a.active-group {
+            background: #a67c52;
+            color: white;
+            border-color: #8b6542;
+        }
+        .group-list .group-count {
+            font-weight: 300;
+            font-size: 12px;
+            opacity: 0.7;
+            margin-left: 4px;
+        }
+ 
+        /* СПИСОК СЛОВ (ссылки) */
+        .word-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 10px;
+            min-height: 200px;
+        }
+        .word-list a {
+            padding: 12px 18px;
+            font-size: 19px;
+            color: #2c2c2c;
+            text-decoration: none;
+            border-radius: 12px;
+            border-left: 4px solid transparent;
+            transition: 0.15s;
+            background: #faf8f6;
+        }
+        .word-list a:hover {
+            background: #f0ebe4;
+            border-left-color: #a67c52;
+            padding-left: 22px;
+        }
+        .word-list .word-group-tag {
+            display: inline-block;
+            font-size: 12px;
+            background: #e8dfd5;
+            padding: 2px 12px;
+            border-radius: 20px;
+            margin-left: 12px;
+            color: #666;
+            font-weight: 400;
+        }
+ 
+        /* ПОДСКАЗКА ПРИ ПУСТОМ ПОИСКЕ */
+        .empty-msg {
+            margin: 20px 0;
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            padding: 40px 0;
+        }
+ 
+        /* СЧЁТЧИК */
+        .stats {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #999;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .stats span {
+            color: #2c2c2c;
+            font-weight: 600;
+        }
+ 
+        /* ПОДВАЛ */
+        .footer {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            font-size: 13px;
+            color: #bbb;
+            text-align: center;
+        }
+ 
+        @media (max-width: 600px) {
+            .container { padding: 20px 15px; }
+            h1 { font-size: 24px; }
+            .nav-tabs button { padding: 10px 16px; font-size: 14px; }
+            .alphabet a { width: 34px; height: 34px; line-height: 34px; font-size: 16px; }
+            .group-list a { font-size: 13px; padding: 6px 14px; }
+            #searchBtn, #clearBtn { padding: 12px 18px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+ 
+<div class="container">
+ 
+    <h1>📖 <span>Тематический словарь</span> фразеологизмов</h1>
+ 
+    <!-- ПОИСКОВАЯ СТРОКА -->
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Найти фразеологизм...">
+        <button id="searchBtn">Найти</button>
+        <button id="clearBtn">Сбросить</button>
+    </div>
+ 
+    <!-- ВКЛАДКИ: АЛФАВИТ / ГРУППЫ -->
+    <div class="nav-tabs">
+        <button class="active" data-tab="alphabet">🔤 По алфавиту</button>
+        <button data-tab="groups">📂 По семантическим группам</button>
+    </div>
+ 
+    <!-- КОНТЕНТ: АЛФАВИТ -->
+    <div id="alphabetTab" class="nav-content">
+        <div class="alphabet" id="alphabet">
+            <!-- Буквы заполняются через JavaScript -->
+        </div>
+        <div class="word-list" id="wordListAlphabet">
+            <!-- Список заполняется через JavaScript -->
+        </div>
+    </div>
+ 
+    <!-- КОНТЕНТ: ГРУППЫ -->
+    <div id="groupsTab" class="nav-content hidden">
+        <div class="group-list" id="groupList">
+            <!-- Группы заполняются через JavaScript -->
+        </div>
+        <div class="word-list" id="wordListGroups">
+            <!-- Список заполняется через JavaScript -->
+        </div>
+    </div>
+ 
+    <!-- СТАТИСТИКА -->
+    <div class="stats">
+        <div>Всего фразеологизмов: <span id="totalCount">0</span></div>
+        <div>Показано: <span id="shownCount">0</span></div>
+        <div>Семантических групп: <span id="groupCount">0</span></div>
+    </div>
+ 
+    <div class="footer">
+        Нажмите на фразеологизм для подробного разбора
+    </div>
+ 
+</div>
+ 
+<script>
+    // ------------------------------------------------------------
+    // 1. БАЗА ДАННЫХ СЛОВАРЯ
+    // ------------------------------------------------------------
+    const dictionary = [
+        { word: "Антик с гвоздикой [с мармеладом]", url: "frazeologizm.html?id=antik-s-gvozdikoy", group: "Характеристика / Оценка" },
+        { word: "Белая ворона", url: "frazeologizm.html?id=belaya-vorona", group: "Характеристика / Оценка" },
+        { word: "Бить баклуши", url: "frazeologizm.html?id=bit-baklushi", group: "Действие/бездействие" },
+        { word: "Делать / сделать из мухи слона", url: "frazeologizm.html?id=delat-iz-muhi-slona", group: "Эмоции / реакция на события" },
+        { word: "[Слетать / сходить] как с гуся вода", url: "frazeologizm.html?id=kak-s-gusya-voda", group: "Характеристика человека" },
+        { word: "Покупать / купить кота в мешке", url: "frazeologizm.html?id=kot-v-meshke", group: "Ситуация / сделка" },
+        { word: "Бедовая голова (головушка)", url: "frazeologizm.html?id=bedovaya-golova", group: "Характеристика личности по поведению" },
+        { word: "Без головы", url: "frazeologizm.html?id=bez-golovy", group: "Состояние / Чувства" },
+        { word: "Бросаться / броситься в голову", url: "frazeologizm.html?id=brosatsya-v-golovu", group: "Состояние / Чувства" },
+        { word: "Буйная голова (головушка)", url: "frazeologizm.html?id=buynaya-golova", group: "Характеристика человека" },
+        { word: "В головы (голову)", url: "frazeologizm.html?id=v-golovy", group: "Социальная иерархия" },
+        { word: "В первую голову", url: "frazeologizm.html?id=v-pervuyu-golovu", group: "Приоритет" },
+        { word: "В свою голову", url: "frazeologizm.html?id=v-svoyu-golovu", group: "Действие / Поведение" },
+        { word: "Валить / свалить с больной головы на здоровую", url: "frazeologizm.html?id=valit-s-bolnoy-golovy", group: "Действие / Поведение" },
+        { word: "Вбивать / вбить в голову", url: "frazeologizm.html?id=vbivat-v-golovu", group: "Процесс обучения и воздействия" },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        { word: "Витать в облаках", url: "frazeologizm.html?id=vitat-v-oblakah", group: "Состояние / Чувства" },
+        { word: "Глаза разбегаются", url: "frazeologizm.html?id=glaza-razbegayutsya", group: "Состояние / Чувства" },
+        { word: "Душа в пятки ушла", url: "frazeologizm.html?id=dusha-v-pyatki-ushla", group: "Состояние / Чувства" },
+        { word: "Еле-еле душа в теле", url: "frazeologizm.html?id=ele-ele-dusha-v-tele", group: "Состояние / Чувства" },
+        { word: "Жить своим умом", url: "frazeologizm.html?id=zhit-svoim-umom", group: "Интеллект / Мышление" },
+        { word: "Золотые руки", url: "frazeologizm.html?id=zolotye-ruki", group: "Способности / Навыки" },
+        { word: "Играть с огнём", url: "frazeologizm.html?id=igrat-s-ognem", group: "Действие / Поведение" },
+        { word: "Как рыба в воде", url: "frazeologizm.html?id=kak-ryba-v-vode", group: "Состояние / Чувства" },
+        { word: "Лить крокодиловы слёзы", url: "frazeologizm.html?id=lit-krokodilovy-slyozy", group: "Эмоции / Чувства" },
+        { word: "Медвежья услуга", url: "frazeologizm.html?id=medvezhya-usluga", group: "Действие / Поведение" },
+        { word: "Навострить уши", url: "frazeologizm.html?id=navostrit-ushi", group: "Действие / Поведение" },
+        { word: "Остаться с носом", url: "frazeologizm.html?id=ostatsya-s-nosom", group: "Ситуация / Обстоятельства" },
+        { word: "Пальчики оближешь", url: "frazeologizm.html?id=paltchiki-oblizhesh", group: "Характеристика / Оценка" },
+        { word: "Развесить уши", url: "frazeologizm.html?id=razvesit-ushi", group: "Действие / Поведение" },
+        { word: "Сломя голову", url: "frazeologizm.html?id-slomya-golovu", group: "Действие / Поведение" },
+        { word: "Тише воды, ниже травы", url: "frazeologizm.html?id=tishe-vody-nizhe-travy", group: "Характеристика / Оценка" },
+        { word: "Ум за разум заходит", url: "frazeologizm.html?id=um-za-razum-zahodit", group: "Состояние / Чувства" },
+        { word: "Ходить по струнке", url: "frazeologizm.html?id=hodit-po-strunke", group: "Действие / Поведение" },
+        { word: "Цены нет", url: "frazeologizm.html?id=tseny-net", group: "Характеристика / Оценка" },
+        { word: "Чёрным по белому", url: "frazeologizm.html?id=chernym-po-belomu", group: "Коммуникация / Речь" },
+        { word: "Шито белыми нитками", url: "frazeologizm.html?id=shito-belymi-nitkami", group: "Ситуация / Обстоятельства" },
+        { word: "Щелкать как орешки", url: "frazeologizm.html?id=shchelkat-kak-oreshki", group: "Способности / Навыки" },
+        { word: "Эзопов язык", url: "frazeologizm.html?id=ezopov-yazyk", group: "Коммуникация / Речь" },
+        { word: "Яблоко раздора", url: "frazeologizm.html?id=yabloko-razdora", group: "Ситуация / Обстоятельства" }
+    ];
+
+    // ------------------------------------------------------------
+    // ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ: получить "очищенное" слово для сортировки
+    // Удаляем [, (, / и всё, что не является буквой или пробелом в начале
+    // ------------------------------------------------------------
+    function getCleanWord(word) {
+        // Удаляем символы [ и ( в начале строки
+        let cleaned = word.replace(/^[\s\(\[]+/, '');
+        // Если после удаления остались только спецсимволы, возвращаем исходное слово
+        return cleaned || word;
+    }
+
+    // Получить первую значимую букву (игнорируем [, ( и пробелы)
+    function getFirstLetter(word) {
+        const clean = getCleanWord(word);
+        for (let i = 0; i < clean.length; i++) {
+            const ch = clean[i];
+            if (/[а-яёa-z]/i.test(ch)) {
+                return ch.toUpperCase();
+            }
+        }
+        return '';
+    }
+ 
+    // ------------------------------------------------------------
+    // 2. ФУНКЦИИ ДЛЯ РАБОТЫ
+    // ------------------------------------------------------------
+ 
+    // Сортировка по алфавиту (сравниваем по "очищенному" слову)
+    function sortWords(arr) {
+        return arr.slice().sort((a, b) => {
+            const cleanA = getCleanWord(a.word);
+            const cleanB = getCleanWord(b.word);
+            return cleanA.localeCompare(cleanB, 'ru');
+        });
+    }
+ 
+    // Получить уникальные группы
+    function getUniqueGroups(arr) {
+        const groups = [...new Set(arr.map(item => item.group))];
+        return groups.sort((a, b) => a.localeCompare(b, 'ru'));
+    }
+ 
+    // Рендеринг списка слов (с тегом группы)
+    function renderList(words, containerId) {
+        const container = document.getElementById(containerId);
+        if (!words || words.length === 0) {
+            container.innerHTML = '<div class="empty-msg">📭 Ничего не найдено</div>';
+            return;
+        }
+        let html = '';
+        words.forEach(item => {
+            const safeWord = item.word.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const groupTag = item.group ? `<span class="word-group-tag">${item.group}</span>` : '';
+            html += `<a href="${item.url}">${safeWord} ${groupTag}</a>`;
+        });
+        container.innerHTML = html;
+    }
+ 
+    // Рендеринг алфавита (используем getFirstLetter)
+    function renderAlphabet(words) {
+        const alphabetContainer = document.getElementById('alphabet');
+        const letters = [...new Set(words.map(item => getFirstLetter(item.word)))];
+        letters.sort((a, b) => a.localeCompare(b, 'ru'));
+ 
+        if (letters.length === 0 || (letters.length === 1 && letters[0] === '')) {
+            alphabetContainer.innerHTML = '<span style="color:#999;">Нет слов</span>';
+            return;
+        }
+ 
+        let html = '';
+        letters.forEach(letter => {
+            if (letter) {
+                html += `<a href="#" data-letter="${letter}">${letter}</a>`;
+            }
+        });
+        alphabetContainer.innerHTML = html;
+ 
+        alphabetContainer.querySelectorAll('a[data-letter]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const letter = this.dataset.letter;
+                const filtered = dictionary.filter(item =>
+                    getFirstLetter(item.word) === letter
+                );
+                const sorted = sortWords(filtered);
+                renderList(sorted, 'wordListAlphabet');
+                document.getElementById('searchInput').value = '';
+                
+                document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+                this.classList.add('active-letter');
+                
+                updateStats(sorted.length);
+            });
+        });
+    }
+ 
+    // Рендеринг групп
+    function renderGroups(words) {
+        const groupContainer = document.getElementById('groupList');
+        const groups = getUniqueGroups(words);
+ 
+        if (groups.length === 0) {
+            groupContainer.innerHTML = '<span style="color:#999;">Нет групп</span>';
+            document.getElementById('groupCount').textContent = '0';
+            return;
+        }
+ 
+        let html = '';
+        groups.forEach(group => {
+            const count = words.filter(item => item.group === group).length;
+            html += `<a href="#" data-group="${group}">${group} <span class="group-count">(${count})</span></a>`;
+        });
+        groupContainer.innerHTML = html;
+        document.getElementById('groupCount').textContent = groups.length;
+ 
+        groupContainer.querySelectorAll('a[data-group]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const group = this.dataset.group;
+                const filtered = dictionary.filter(item => item.group === group);
+                const sorted = sortWords(filtered);
+                renderList(sorted, 'wordListGroups');
+                document.getElementById('searchInput').value = '';
+                
+                document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+                this.classList.add('active-group');
+                
+                updateStats(sorted.length);
+            });
+        });
+    }
+ 
+    // Обновление статистики
+    function updateStats(shown) {
+        document.getElementById('totalCount').textContent = dictionary.length;
+        document.getElementById('shownCount').textContent = shown || dictionary.length;
+    }
+ 
+    // Поиск
+    function searchWords(query, targetTab) {
+        const trimmed = query.trim().toLowerCase();
+        let results = dictionary;
+        
+        if (trimmed !== '') {
+            results = dictionary.filter(item =>
+                item.word.toLowerCase().includes(trimmed)
+            );
+        }
+        
+        const sorted = sortWords(results);
+        
+        if (targetTab === 'alphabet' || !targetTab) {
+            renderList(sorted, 'wordListAlphabet');
+            document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+        } else {
+            renderList(sorted, 'wordListGroups');
+            document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+        }
+        
+        updateStats(sorted.length);
+        return sorted;
+    }
+ 
+    // Переключение вкладок
+    function switchTab(tabName) {
+        document.querySelectorAll('.nav-tabs button').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        
+        document.getElementById('alphabetTab').classList.toggle('hidden', tabName !== 'alphabet');
+        document.getElementById('groupsTab').classList.toggle('hidden', tabName !== 'groups');
+        
+        document.getElementById('searchInput').value = '';
+        
+        if (tabName === 'alphabet') {
+            const sorted = sortWords(dictionary);
+            renderList(sorted, 'wordListAlphabet');
+            updateStats(sorted.length);
+            document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+        } else {
+            const sorted = sortWords(dictionary);
+            renderList(sorted, 'wordListGroups');
+            updateStats(sorted.length);
+            document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+        }
+    }
+ 
+    // ------------------------------------------------------------
+    // 3. ИНИЦИАЛИЗАЦИЯ
+    // ------------------------------------------------------------
+ 
+    const sortedAll = sortWords(dictionary);
+    
+    renderAlphabet(dictionary);
+    renderGroups(dictionary);
+    
+    renderList(sortedAll, 'wordListAlphabet');
+    renderList(sortedAll, 'wordListGroups');
+    updateStats(sortedAll.length);
+ 
+    document.querySelectorAll('.nav-tabs button').forEach(btn => {
+        btn.addEventListener('click', function() {
+            switchTab(this.dataset.tab);
+        });
+    });
+ 
+    document.getElementById('searchBtn').addEventListener('click', function() {
+        const query = document.getElementById('searchInput').value;
+        const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+        searchWords(query, activeTab);
+    });
+ 
+    document.getElementById('searchInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const query = this.value;
+            const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+            searchWords(query, activeTab);
+        }
+    });
+ 
+    document.getElementById('clearBtn').addEventListener('click', function() {
+        document.getElementById('searchInput').value = '';
+        const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+        const sorted = sortWords(dictionary);
+        
+        if (activeTab === 'alphabet') {
+            renderList(sorted, 'wordListAlphabet');
+            document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+        } else {
+            renderList(sorted, 'wordListGroups');
+            document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+        }
+        updateStats(sorted.length);
+    });
+ 
+    document.getElementById('searchInput').addEventListener('input', function() {
+        if (this.value.trim() === '') {
+            const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+            const sorted = sortWords(dictionary);
+            
+            if (activeTab === 'alphabet') {
+                renderList(sorted, 'wordListAlphabet');
+                document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+            } else {
+                renderList(sorted, 'wordListGroups');
+                document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+            }
+            updateStats(sorted.length);
+        }
+    });
+ 
+</script>
+ 
+</body>
+</html>

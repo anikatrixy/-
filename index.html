@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Словарь фразеологизмов</title>
     <style>
-        /* ОБЩИЙ СТИЛЬ */
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
@@ -31,7 +30,6 @@
         }
         h1 span { font-weight: 600; }
  
-        /* ПОИСК */
         .search-box {
             display: flex;
             gap: 10px;
@@ -81,7 +79,6 @@
             border-color: #a67c52;
         }
  
-        /* НАВИГАЦИЯ: АЛФАВИТ + ГРУППЫ */
         .nav-tabs {
             display: flex;
             gap: 0;
@@ -117,7 +114,6 @@
             display: none;
         }
  
-        /* АЛФАВИТ */
         .alphabet {
             display: flex;
             flex-wrap: wrap;
@@ -149,7 +145,6 @@
             color: white;
         }
  
-        /* СЕМАНТИЧЕСКИЕ ГРУППЫ */
         .group-list {
             display: flex;
             flex-wrap: wrap;
@@ -186,7 +181,6 @@
             margin-left: 4px;
         }
  
-        /* СПИСОК СЛОВ (ссылки) */
         .word-list {
             display: flex;
             flex-direction: column;
@@ -220,7 +214,6 @@
             font-weight: 400;
         }
  
-        /* ПОДСКАЗКА ПРИ ПУСТОМ ПОИСКЕ */
         .empty-msg {
             margin: 20px 0;
             color: #999;
@@ -229,7 +222,6 @@
             padding: 40px 0;
         }
  
-        /* СЧЁТЧИК */
         .stats {
             margin-top: 25px;
             padding-top: 20px;
@@ -246,7 +238,6 @@
             font-weight: 600;
         }
  
-        /* ПОДВАЛ */
         .footer {
             margin-top: 20px;
             padding-top: 15px;
@@ -256,7 +247,6 @@
             text-align: center;
         }
         
-        /* ССЫЛКА ДЛЯ РЕДАКТОРА */
         .editor-link {
             margin-top: 12px;
             text-align: center;
@@ -289,40 +279,27 @@
  
     <h1>📖 <span>Тематический словарь</span> фразеологизмов</h1>
  
-    <!-- ПОИСКОВАЯ СТРОКА -->
     <div class="search-box">
         <input type="text" id="searchInput" placeholder="Найти фразеологизм...">
         <button id="searchBtn">Найти</button>
         <button id="clearBtn">Сбросить</button>
     </div>
  
-    <!-- ВКЛАДКИ: АЛФАВИТ / ГРУППЫ -->
     <div class="nav-tabs">
         <button class="active" data-tab="alphabet">🔤 По алфавиту</button>
         <button data-tab="groups">📂 По семантическим группам</button>
     </div>
  
-    <!-- КОНТЕНТ: АЛФАВИТ -->
     <div id="alphabetTab" class="nav-content">
-        <div class="alphabet" id="alphabet">
-            <!-- Буквы заполняются через JavaScript -->
-        </div>
-        <div class="word-list" id="wordListAlphabet">
-            <!-- Список заполняется через JavaScript -->
-        </div>
+        <div class="alphabet" id="alphabet"></div>
+        <div class="word-list" id="wordListAlphabet"></div>
     </div>
  
-    <!-- КОНТЕНТ: ГРУППЫ -->
     <div id="groupsTab" class="nav-content hidden">
-        <div class="group-list" id="groupList">
-            <!-- Группы заполняются через JavaScript -->
-        </div>
-        <div class="word-list" id="wordListGroups">
-            <!-- Список заполняется через JavaScript -->
-        </div>
+        <div class="group-list" id="groupList"></div>
+        <div class="word-list" id="wordListGroups"></div>
     </div>
  
-    <!-- СТАТИСТИКА -->
     <div class="stats">
         <div>Всего фразеологизмов: <span id="totalCount">0</span></div>
         <div>Показано: <span id="shownCount">0</span></div>
@@ -340,62 +317,52 @@
  
 <script>
     // ------------------------------------------------------------
-    // 1. БАЗА ДАННЫХ СЛОВАРЯ
+    // КЛЮЧ ДЛЯ localStorage
     // ------------------------------------------------------------
-    const dictionary = [
-        { word: "Антик с гвоздикой [с мармеладом]", url: "frazeologizm.html?id=antik-s-gvozdikoy", group: "Характеристика / Оценка" },
-        { word: "Белая ворона", url: "frazeologizm.html?id=belaya-vorona", group: "Характеристика / Оценка" },
-        { word: "Бить баклуши", url: "frazeologizm.html?id=bit-baklushi", group: "Действие/бездействие" },
-        { word: "Делать / сделать из мухи слона", url: "frazeologizm.html?id=delat-iz-muhi-slona", group: "Эмоции / реакция на события" },
-        { word: "[Слетать / сходить] как с гуся вода", url: "frazeologizm.html?id=kak-s-gusya-voda", group: "Характеристика человека" },
-        { word: "Покупать / купить кота в мешке", url: "frazeologizm.html?id=kot-v-meshke", group: "Ситуация / сделка" },
-        { word: "Бедовая голова (головушка)", url: "frazeologizm.html?id=bedovaya-golova", group: "Характеристика личности по поведению" },
-        { word: "Без головы", url: "frazeologizm.html?id=bez-golovy", group: "Состояние / Чувства" },
-        { word: "Бросаться / броситься в голову", url: "frazeologizm.html?id=brosatsya-v-golovu", group: "Состояние / Чувства" },
-        { word: "Буйная голова (головушка)", url: "frazeologizm.html?id=buynaya-golova", group: "Характеристика человека" },
-        { word: "В головы (голову)", url: "frazeologizm.html?id=v-golovy", group: "Социальная иерархия" },
-        { word: "В первую голову", url: "frazeologizm.html?id=v-pervuyu-golovu", group: "Приоритет" },
-        { word: "В свою голову", url: "frazeologizm.html?id=v-svoyu-golovu", group: "Действие / Поведение" },
-        { word: "Валить / свалить с больной головы на здоровую", url: "frazeologizm.html?id=valit-s-bolnoy-golovy", group: "Действие / Поведение" },
-        { word: "Вбивать / вбить в голову", url: "frazeologizm.html?id=vbivat-v-golovu", group: "Процесс обучения и воздействия" },
-        { word: "Витать в облаках", url: "frazeologizm.html?id=vitat-v-oblakah", group: "Состояние / Чувства" },
-        { word: "Глаза разбегаются", url: "frazeologizm.html?id=glaza-razbegayutsya", group: "Состояние / Чувства" },
-        { word: "Душа в пятки ушла", url: "frazeologizm.html?id=dusha-v-pyatki-ushla", group: "Состояние / Чувства" },
-        { word: "Еле-еле душа в теле", url: "frazeologizm.html?id=ele-ele-dusha-v-tele", group: "Состояние / Чувства" },
-        { word: "Жить своим умом", url: "frazeologizm.html?id=zhit-svoim-umom", group: "Интеллект / Мышление" },
-        { word: "Золотые руки", url: "frazeologizm.html?id=zolotye-ruki", group: "Способности / Навыки" },
-        { word: "Играть с огнём", url: "frazeologizm.html?id=igrat-s-ognem", group: "Действие / Поведение" },
-        { word: "Как рыба в воде", url: "frazeologizm.html?id=kak-ryba-v-vode", group: "Состояние / Чувства" },
-        { word: "Лить крокодиловы слёзы", url: "frazeologizm.html?id=lit-krokodilovy-slyozy", group: "Эмоции / Чувства" },
-        { word: "Медвежья услуга", url: "frazeologizm.html?id=medvezhya-usluga", group: "Действие / Поведение" },
-        { word: "Навострить уши", url: "frazeologizm.html?id=navostrit-ushi", group: "Действие / Поведение" },
-        { word: "Остаться с носом", url: "frazeologizm.html?id=ostatsya-s-nosom", group: "Ситуация / Обстоятельства" },
-        { word: "Пальчики оближешь", url: "frazeologizm.html?id=paltchiki-oblizhesh", group: "Характеристика / Оценка" },
-        { word: "Развесить уши", url: "frazeologizm.html?id=razvesit-ushi", group: "Действие / Поведение" },
-        { word: "Сломя голову", url: "frazeologizm.html?id-slomya-golovu", group: "Действие / Поведение" },
-        { word: "Тише воды, ниже травы", url: "frazeologizm.html?id=tishe-vody-nizhe-travy", group: "Характеристика / Оценка" },
-        { word: "Ум за разум заходит", url: "frazeologizm.html?id=um-za-razum-zahodit", group: "Состояние / Чувства" },
-        { word: "Ходить по струнке", url: "frazeologizm.html?id=hodit-po-strunke", group: "Действие / Поведение" },
-        { word: "Цены нет", url: "frazeologizm.html?id=tseny-net", group: "Характеристика / Оценка" },
-        { word: "Чёрным по белому", url: "frazeologizm.html?id=chernym-po-belomu", group: "Коммуникация / Речь" },
-        { word: "Шито белыми нитками", url: "frazeologizm.html?id=shito-belymi-nitkami", group: "Ситуация / Обстоятельства" },
-        { word: "Щелкать как орешки", url: "frazeologizm.html?id=shchelkat-kak-oreshki", group: "Способности / Навыки" },
-        { word: "Эзопов язык", url: "frazeologizm.html?id=ezopov-yazyk", group: "Коммуникация / Речь" },
-        { word: "Яблоко раздора", url: "frazeologizm.html?id=yabloko-razdora", group: "Ситуация / Обстоятельства" }
-    ];
- 
+    const STORAGE_KEY = 'phrase_dictionary';
+
     // ------------------------------------------------------------
-    // ВСПОМОГАТЕЛЬНАЯ ФУНКЦИЯ: получить "очищенное" слово для сортировки
-    // Удаляем [, (, / и всё, что не является буквой или пробелом в начале
+    // ЗАГРУЗКА ДАННЫХ ИЗ localStorage
+    // ------------------------------------------------------------
+    function loadDictionary() {
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                const parsed = JSON.parse(stored);
+                if (Object.keys(parsed).length > 0) {
+                    return parsed;
+                }
+            }
+        } catch (e) {
+            console.warn('Ошибка загрузки из localStorage');
+        }
+        return {};
+    }
+
+    // ------------------------------------------------------------
+    // ПРЕОБРАЗОВАНИЕ ОБЪЕКТА В МАССИВ ДЛЯ ОТОБРАЖЕНИЯ
+    // ------------------------------------------------------------
+    function buildDictionaryArray(dict) {
+        const result = [];
+        for (const [id, data] of Object.entries(dict)) {
+            result.push({
+                id: id,
+                word: data.name || id,
+                url: 'frazeologizm.html?id=' + id,
+                group: data.semantic_group || 'Без группы'
+            });
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------
+    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
     // ------------------------------------------------------------
     function getCleanWord(word) {
-        // Удаляем символы [ и ( в начале строки
         let cleaned = word.replace(/^[\s\(\[]+/, '');
-        // Если после удаления остались только спецсимволы, возвращаем исходное слово
         return cleaned || word;
     }
- 
-    // Получить первую значимую букву (игнорируем [, ( и пробелы)
+
     function getFirstLetter(word) {
         const clean = getCleanWord(word);
         for (let i = 0; i < clean.length; i++) {
@@ -406,12 +373,7 @@
         }
         return '';
     }
- 
-    // ------------------------------------------------------------
-    // 2. ФУНКЦИИ ДЛЯ РАБОТЫ
-    // ------------------------------------------------------------
- 
-    // Сортировка по алфавиту (сравниваем по "очищенному" слову)
+
     function sortWords(arr) {
         return arr.slice().sort((a, b) => {
             const cleanA = getCleanWord(a.word);
@@ -419,14 +381,15 @@
             return cleanA.localeCompare(cleanB, 'ru');
         });
     }
- 
-    // Получить уникальные группы
+
     function getUniqueGroups(arr) {
         const groups = [...new Set(arr.map(item => item.group))];
         return groups.sort((a, b) => a.localeCompare(b, 'ru'));
     }
- 
-    // Рендеринг списка слов (с тегом группы)
+
+    // ------------------------------------------------------------
+    // РЕНДЕРИНГ
+    // ------------------------------------------------------------
     function renderList(words, containerId) {
         const container = document.getElementById(containerId);
         if (!words || words.length === 0) {
@@ -441,18 +404,17 @@
         });
         container.innerHTML = html;
     }
- 
-    // Рендеринг алфавита (используем getFirstLetter)
+
     function renderAlphabet(words) {
         const alphabetContainer = document.getElementById('alphabet');
         const letters = [...new Set(words.map(item => getFirstLetter(item.word)))];
         letters.sort((a, b) => a.localeCompare(b, 'ru'));
- 
+
         if (letters.length === 0 || (letters.length === 1 && letters[0] === '')) {
             alphabetContainer.innerHTML = '<span style="color:#999;">Нет слов</span>';
             return;
         }
- 
+
         let html = '';
         letters.forEach(letter => {
             if (letter) {
@@ -460,12 +422,12 @@
             }
         });
         alphabetContainer.innerHTML = html;
- 
+
         alphabetContainer.querySelectorAll('a[data-letter]').forEach(link => {
             link.addEventListener('click', function(e) {
                 e.preventDefault();
                 const letter = this.dataset.letter;
-                const filtered = dictionary.filter(item =>
+                const filtered = currentDictionaryArray.filter(item =>
                     getFirstLetter(item.word) === letter
                 );
                 const sorted = sortWords(filtered);
@@ -479,18 +441,17 @@
             });
         });
     }
- 
-    // Рендеринг групп
+
     function renderGroups(words) {
         const groupContainer = document.getElementById('groupList');
         const groups = getUniqueGroups(words);
- 
+
         if (groups.length === 0) {
             groupContainer.innerHTML = '<span style="color:#999;">Нет групп</span>';
             document.getElementById('groupCount').textContent = '0';
             return;
         }
- 
+
         let html = '';
         groups.forEach(group => {
             const count = words.filter(item => item.group === group).length;
@@ -498,12 +459,12 @@
         });
         groupContainer.innerHTML = html;
         document.getElementById('groupCount').textContent = groups.length;
- 
+
         groupContainer.querySelectorAll('a[data-group]').forEach(link => {
             link.addEventListener('click', function(e) {
                 e.preventDefault();
                 const group = this.dataset.group;
-                const filtered = dictionary.filter(item => item.group === group);
+                const filtered = currentDictionaryArray.filter(item => item.group === group);
                 const sorted = sortWords(filtered);
                 renderList(sorted, 'wordListGroups');
                 document.getElementById('searchInput').value = '';
@@ -515,20 +476,18 @@
             });
         });
     }
- 
-    // Обновление статистики
+
     function updateStats(shown) {
-        document.getElementById('totalCount').textContent = dictionary.length;
-        document.getElementById('shownCount').textContent = shown || dictionary.length;
+        document.getElementById('totalCount').textContent = currentDictionaryArray.length;
+        document.getElementById('shownCount').textContent = shown || currentDictionaryArray.length;
     }
- 
-    // Поиск
+
     function searchWords(query, targetTab) {
         const trimmed = query.trim().toLowerCase();
-        let results = dictionary;
+        let results = currentDictionaryArray;
         
         if (trimmed !== '') {
-            results = dictionary.filter(item =>
+            results = currentDictionaryArray.filter(item =>
                 item.word.toLowerCase().includes(trimmed)
             );
         }
@@ -546,8 +505,7 @@
         updateStats(sorted.length);
         return sorted;
     }
- 
-    // Переключение вкладок
+
     function switchTab(tabName) {
         document.querySelectorAll('.nav-tabs button').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -559,43 +517,72 @@
         document.getElementById('searchInput').value = '';
         
         if (tabName === 'alphabet') {
-            const sorted = sortWords(dictionary);
+            const sorted = sortWords(currentDictionaryArray);
             renderList(sorted, 'wordListAlphabet');
             updateStats(sorted.length);
             document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
         } else {
-            const sorted = sortWords(dictionary);
+            const sorted = sortWords(currentDictionaryArray);
             renderList(sorted, 'wordListGroups');
             updateStats(sorted.length);
             document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
         }
     }
- 
+
     // ------------------------------------------------------------
-    // 3. ИНИЦИАЛИЗАЦИЯ
+    // ОБНОВЛЕНИЕ ДАННЫХ (при изменении в localStorage)
     // ------------------------------------------------------------
- 
-    const sortedAll = sortWords(dictionary);
+    function refreshData() {
+        const dict = loadDictionary();
+        currentDictionaryArray = buildDictionaryArray(dict);
+        
+        renderAlphabet(currentDictionaryArray);
+        renderGroups(currentDictionaryArray);
+        
+        const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+        if (activeTab === 'alphabet') {
+            const sorted = sortWords(currentDictionaryArray);
+            renderList(sorted, 'wordListAlphabet');
+            updateStats(sorted.length);
+        } else {
+            const sorted = sortWords(currentDictionaryArray);
+            renderList(sorted, 'wordListGroups');
+            updateStats(sorted.length);
+        }
+    }
+
+    // ------------------------------------------------------------
+    // ИНИЦИАЛИЗАЦИЯ
+    // ------------------------------------------------------------
+    let currentDictionaryArray = [];
+
+    // Загружаем данные
+    const dict = loadDictionary();
+    currentDictionaryArray = buildDictionaryArray(dict);
+
+    const sortedAll = sortWords(currentDictionaryArray);
     
-    renderAlphabet(dictionary);
-    renderGroups(dictionary);
+    renderAlphabet(currentDictionaryArray);
+    renderGroups(currentDictionaryArray);
     
     renderList(sortedAll, 'wordListAlphabet');
     renderList(sortedAll, 'wordListGroups');
     updateStats(sortedAll.length);
- 
+
+    // Обработчики вкладок
     document.querySelectorAll('.nav-tabs button').forEach(btn => {
         btn.addEventListener('click', function() {
             switchTab(this.dataset.tab);
         });
     });
- 
+
+    // Поиск
     document.getElementById('searchBtn').addEventListener('click', function() {
         const query = document.getElementById('searchInput').value;
         const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
         searchWords(query, activeTab);
     });
- 
+
     document.getElementById('searchInput').addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -604,11 +591,11 @@
             searchWords(query, activeTab);
         }
     });
- 
+
     document.getElementById('clearBtn').addEventListener('click', function() {
         document.getElementById('searchInput').value = '';
         const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
-        const sorted = sortWords(dictionary);
+        const sorted = sortWords(currentDictionaryArray);
         
         if (activeTab === 'alphabet') {
             renderList(sorted, 'wordListAlphabet');
@@ -619,11 +606,11 @@
         }
         updateStats(sorted.length);
     });
- 
+
     document.getElementById('searchInput').addEventListener('input', function() {
         if (this.value.trim() === '') {
             const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
-            const sorted = sortWords(dictionary);
+            const sorted = sortWords(currentDictionaryArray);
             
             if (activeTab === 'alphabet') {
                 renderList(sorted, 'wordListAlphabet');
@@ -635,9 +622,9 @@
             updateStats(sorted.length);
         }
     });
- 
+
     // ------------------------------------------------------------
-    // 4. ДОСТУП РЕДАКТОРА (пароль 19122025)
+    // ДОСТУП РЕДАКТОРА (пароль 19122025)
     // ------------------------------------------------------------
     document.getElementById('editorAccess').addEventListener('click', function(e) {
         e.preventDefault();
@@ -648,7 +635,18 @@
             alert('Неверный пароль. Доступ запрещён.');
         }
     });
- 
+
+    // ------------------------------------------------------------
+    // СЛУШАЕМ ИЗМЕНЕНИЯ В localStorage (для синхронизации)
+    // ------------------------------------------------------------
+    window.addEventListener('storage', function(e) {
+        if (e.key === STORAGE_KEY) {
+            refreshData();
+        }
+    });
+
+    console.log('📚 Словарь фразеологизмов загружен');
+    console.log('📚 Всего фразеологизмов:', currentDictionaryArray.length);
 </script>
  
 </body>

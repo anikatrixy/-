@@ -107,14 +107,22 @@ function display(id, data){
 }
 
 function loadData(){
-    setStatus('loading','Загрузка...');
     let id = getParam('id');
-    if(!id){ document.getElementById('content').innerHTML='<div class="not-found"><h2>😕 Не указан ID</h2><a href="index.html" style="color:#a67c52;display:inline-block;margin-top:20px;">Вернуться</a></div>'; setStatus('online','✅ Готово'); return; }
+    if(!id){ 
+        document.getElementById('content').innerHTML='<div class="not-found"><h2>😕 Не указан ID</h2><a href="index.html" style="color:#a67c52;display:inline-block;margin-top:20px;">Вернуться</a></div>'; 
+        return; 
+    }
     dbRef.once('value').then(s => {
         let data = s.val();
-        if(data && data[id]){ display(id, data[id]); setStatus('online','✅ Данные загружены'); }
-        else { display(id, null); setStatus('online','✅ Запись не найдена'); }
-    }).catch(() => { setStatus('offline','⚠️ Ошибка'); display(id,null); });
+        if(data && data[id]){ 
+            display(id, data[id]); 
+        }
+        else { 
+            display(id, null); 
+        }
+    }).catch(() => { 
+        display(id,null); 
+    });
 }
 loadData();
 console.log('📖 Страница фразеологизма');

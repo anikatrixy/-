@@ -315,7 +315,7 @@
 // ============================================================
 const GITHUB_TOKEN = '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';
 const REPO_OWNER = 'anikatrixy';
-const REPO_NAME = '-';  // ← НАПИШИТЕ НАЗВАНИЕ!
+const REPO_NAME = '-';
 const FILE_PATH = 'data.json';
 const BRANCH = 'main';
 // ============================================================
@@ -356,9 +356,9 @@ async function loadFromGitHub() {
 // ------------------------------------------------------------
 async function saveToGitHub(data) {
     try {
-        const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}`;
+        const getUrl = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/contents/' + FILE_PATH + '?ref=' + BRANCH;
         const getResponse = await fetch(getUrl, {
-            headers: { 'Authorization': `token ${GITHUB_TOKEN}` }
+            headers: { 'Authorization': 'token ' + GITHUB_TOKEN }
         });
         
         let sha = null;
@@ -370,11 +370,11 @@ async function saveToGitHub(data) {
         const jsonString = JSON.stringify(data, null, 2);
         const content = btoa(unescape(encodeURIComponent(jsonString)));
         
-        const putUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`;
+        const putUrl = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/contents/' + FILE_PATH;
         const putResponse = await fetch(putUrl, {
             method: 'PUT',
             headers: {
-                'Authorization': `token ${GITHUB_TOKEN}`,
+                'Authorization': 'token ' + GITHUB_TOKEN,
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
@@ -402,26 +402,22 @@ async function saveToGitHub(data) {
 // ------------------------------------------------------------
 // ФУНКЦИИ ФОРМЫ
 // ------------------------------------------------------------
-function addComponent(word = '', concept = '') {
+function addComponent(word, concept) {
+    word = word || '';
+    concept = concept || '';
     const container = document.getElementById('componentsContainer');
     const row = document.createElement('div');
     row.className = 'list-item-row component-row';
-    row.innerHTML = `
-        <input type="text" placeholder="Слово" value="${word}" class="component-word">
-        <input type="text" placeholder="Понятие" value="${concept}" class="component-concept">
-        <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
-    `;
+    row.innerHTML = '<input type="text" placeholder="Слово" value="' + word + '" class="component-word"><input type="text" placeholder="Понятие" value="' + concept + '" class="component-concept"><button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>';
     container.insertBefore(row, container.lastElementChild);
 }
 
-function addExample(text = '') {
+function addExample(text) {
+    text = text || '';
     const container = document.getElementById('examplesContainer');
     const row = document.createElement('div');
     row.className = 'list-item-row';
-    row.innerHTML = `
-        <input type="text" placeholder="Пример" value="${text}" class="example-text">
-        <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
-    `;
+    row.innerHTML = '<input type="text" placeholder="Пример" value="' + text + '" class="example-text"><button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>';
     container.insertBefore(row, container.lastElementChild);
 }
 
@@ -429,7 +425,9 @@ function loadComponents(components) {
     const container = document.getElementById('componentsContainer');
     while (container.children.length > 1) container.removeChild(container.firstChild);
     if (components && components.length > 0) {
-        components.forEach(comp => addComponent(comp.word || '', comp.concept || ''));
+        for (var i = 0; i < components.length; i++) {
+            addComponent(components[i].word || '', components[i].concept || '');
+        }
     }
 }
 
@@ -437,28 +435,34 @@ function loadExamples(examples) {
     const container = document.getElementById('examplesContainer');
     while (container.children.length > 1) container.removeChild(container.firstChild);
     if (examples && examples.length > 0) {
-        examples.forEach(ex => addExample(ex || ''));
+        for (var i = 0; i < examples.length; i++) {
+            addExample(examples[i] || '');
+        }
     }
 }
 
 function collectComponents() {
-    const rows = document.querySelectorAll('#componentsContainer .component-row');
-    const result = [];
-    rows.forEach(row => {
-        const word = row.querySelector('.component-word').value.trim();
-        const concept = row.querySelector('.component-concept').value.trim();
-        if (word || concept) result.push({ word: word || '—', concept: concept || '—' });
-    });
+    var rows = document.querySelectorAll('#componentsContainer .component-row');
+    var result = [];
+    for (var i = 0; i < rows.length; i++) {
+        var word = rows[i].querySelector('.component-word').value.trim();
+        var concept = rows[i].querySelector('.component-concept').value.trim();
+        if (word || concept) {
+            result.push({ word: word || '—', concept: concept || '—' });
+        }
+    }
     return result;
 }
 
 function collectExamples() {
-    const rows = document.querySelectorAll('#examplesContainer .list-item-row:not(.component-row)');
-    const result = [];
-    rows.forEach(row => {
-        const text = row.querySelector('.example-text').value.trim();
-        if (text) result.push(text);
-    });
+    var rows = document.querySelectorAll('#examplesContainer .list-item-row:not(.component-row)');
+    var result = [];
+    for (var i = 0; i < rows.length; i++) {
+        var text = rows[i].querySelector('.example-text').value.trim();
+        if (text) {
+            result.push(text);
+        }
+    }
     return result;
 }
 
@@ -467,41 +471,40 @@ function generateId(name) {
         document.getElementById('idField').value = '';
         return;
     }
-    const translit = {
+    var translit = {
         'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e',
         'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
         'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
         'ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
         'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
     };
-    
-    let id = name.toLowerCase()
-        .replace(/[\[\]\(\)]/g, '')
-        .replace(/[^а-яёa-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-');
-    
-    id = id.split('').map(ch => translit[ch] || ch).join('');
-    id = id.replace(/^-+/, '').replace(/-+$/, '');
+    var id = name.toLowerCase().replace(/[\[\]\(\)]/g, '').replace(/[^а-яёa-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-');
+    var newId = '';
+    for (var i = 0; i < id.length; i++) {
+        newId += translit[id[i]] || id[i];
+    }
+    id = newId.replace(/^-+/, '').replace(/-+$/, '');
     if (!id) id = 'new-phrase';
     document.getElementById('idField').value = id;
 }
 
 function loadSelect() {
-    const select = document.getElementById('phraseSelect');
-    const currentValue = select.value;
+    var select = document.getElementById('phraseSelect');
+    var currentValue = select.value;
     select.innerHTML = '<option value="">-- Выберите фразеологизм --</option>';
-    Object.keys(dictionary).sort().forEach(id => {
-        const option = document.createElement('option');
+    var keys = Object.keys(dictionary).sort();
+    for (var i = 0; i < keys.length; i++) {
+        var id = keys[i];
+        var option = document.createElement('option');
         option.value = id;
-        option.textContent = `${id} — ${dictionary[id].name}`;
+        option.textContent = id + ' — ' + dictionary[id].name;
         select.appendChild(option);
-    });
+    }
     if (currentValue && dictionary[currentValue]) select.value = currentValue;
 }
 
 function loadPhrase(id) {
-    const data = dictionary[id];
+    var data = dictionary[id];
     if (!data) return;
     document.getElementById('idField').value = id;
     document.getElementById('nameField').value = data.name || '';
@@ -521,7 +524,7 @@ function clearForm() {
     document.getElementById('idField').value = '';
     document.getElementById('nameField').value = '';
     document.getElementById('syntaxField').value = '';
-    const compContainer = document.getElementById('componentsContainer');
+    var compContainer = document.getElementById('componentsContainer');
     while (compContainer.children.length > 1) compContainer.removeChild(compContainer.firstChild);
     document.getElementById('meaningField').value = '';
     document.getElementById('semanticGroupField').value = '';
@@ -529,7 +532,7 @@ function clearForm() {
     document.getElementById('etymologyField').value = '';
     document.getElementById('synonymsField').value = '';
     document.getElementById('antonymsField').value = '';
-    const exContainer = document.getElementById('examplesContainer');
+    var exContainer = document.getElementById('examplesContainer');
     while (exContainer.children.length > 1) exContainer.removeChild(exContainer.firstChild);
     document.getElementById('phraseSelect').value = '';
     hideStatus();
@@ -542,18 +545,20 @@ function createNew() {
 }
 
 function showStatus(type, message) {
-    const status = document.getElementById('status');
+    var status = document.getElementById('status');
     status.className = 'status ' + type;
     status.textContent = message;
     status.style.display = 'block';
-    setTimeout(() => { status.style.display = 'none'; }, 4000);
+    setTimeout(function() { status.style.display = 'none'; }, 4000);
 }
 
-function hideStatus() { document.getElementById('status').style.display = 'none'; }
+function hideStatus() {
+    document.getElementById('status').style.display = 'none';
+}
 
 function checkUrlParam() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const idFromUrl = urlParams.get('id');
+    var urlParams = new URLSearchParams(window.location.search);
+    var idFromUrl = urlParams.get('id');
     if (idFromUrl && dictionary[idFromUrl]) {
         document.getElementById('phraseSelect').value = idFromUrl;
         loadPhrase(idFromUrl);
@@ -565,19 +570,19 @@ function checkUrlParam() {
 // ------------------------------------------------------------
 function savePhrase() {
     try {
-        const id = document.getElementById('idField').value.trim();
+        var id = document.getElementById('idField').value.trim();
         if (!id) { showStatus('error', '❌ Введите название'); return; }
         
-        const name = document.getElementById('nameField').value.trim();
+        var name = document.getElementById('nameField').value.trim();
         if (!name) { showStatus('error', '❌ Введите название'); return; }
         
-        const components = collectComponents();
-        const examples = collectExamples();
+        var components = collectComponents();
+        var examples = collectExamples();
         
-        const synonyms = document.getElementById('synonymsField').value.split(',').map(s => s.trim()).filter(s => s);
-        const antonyms = document.getElementById('antonymsField').value.split(',').map(s => s.trim()).filter(s => s);
+        var synonyms = document.getElementById('synonymsField').value.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s; });
+        var antonyms = document.getElementById('antonymsField').value.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s; });
         
-        const data = {
+        var data = {
             name: name,
             syntax: document.getElementById('syntaxField').value.trim(),
             components: components,
@@ -592,7 +597,7 @@ function savePhrase() {
         
         dictionary[id] = data;
         
-        saveToGitHub(dictionary).then(success => {
+        saveToGitHub(dictionary).then(function(success) {
             if (success) {
                 loadSelect();
                 document.getElementById('phraseSelect').value = id;
@@ -605,12 +610,12 @@ function savePhrase() {
 }
 
 function deletePhrase() {
-    const id = document.getElementById('phraseSelect').value;
+    var id = document.getElementById('phraseSelect').value;
     if (!id || !dictionary[id]) { showStatus('error', '❌ Выберите фразеологизм'); return; }
     if (!confirm('Удалить "' + dictionary[id].name + '"?')) return;
     delete dictionary[id];
     
-    saveToGitHub(dictionary).then(success => {
+    saveToGitHub(dictionary).then(function(success) {
         if (success) {
             loadSelect();
             clearForm();

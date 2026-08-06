@@ -316,292 +316,294 @@
 </div>
  
 <script>
-    // ------------------------------------------------------------
-    // КЛЮЧ ДЛЯ localStorage
-    // ------------------------------------------------------------
-    const STORAGE_KEY = 'phrase_dictionary';
-
-    // ------------------------------------------------------------
-    // ===== ЗАГРУЗКА ДАННЫХ ИЗ data.json =====
+// ============================================================
+// ПЕРЕМЕННЫЕ
+// ============================================================
 let dictionary = {};
-let currentArray = [];
+let currentDictionaryArray = [];
 
+// ============================================================
+// ЗАГРУЗКА ДАННЫХ ИЗ data.json
+// ============================================================
 async function loadData() {
     try {
-        const response = await fetch('data.json');
+        const response = await fetch('data.json?t=' + Date.now());
+        if (!response.ok) {
+            throw new Error('Файл не найден');
+        }
         const data = await response.json();
-        dictionary = data;
-        refreshUI();
-        console.log('✅ Данные загружены из data.json (' + Object.keys(dictionary).length + ' записей)');
+        if (data && Object.keys(data).length > 0) {
+            dictionary = data;
+            console.log('✅ Загружено из data.json (' + Object.keys(dictionary).length + ' записей)');
+        } else {
+            dictionary = {};
+            console.warn('⚠️ data.json пуст');
+        }
     } catch (error) {
-        console.error('❌ Ошибка загрузки data.json:', error);
-        // Если файл не найден — показываем пустой список
+        console.warn('⚠️ Ошибка загрузки data.json:', error);
         dictionary = {};
-        refreshUI();
     }
+    refreshUI();
 }
 
-// ВСЮ ОСТАЛЬНУЮ ЛОГИКУ (renderAlphabet, renderList и т.д.) ОСТАВЛЯЕМ БЕЗ ИЗМЕНЕНИЙ
-
-// ЗАПУСКАЕМ ЗАГРУЗКУ
-loadData();
+// ============================================================
+// ПРЕОБРАЗОВАНИЕ В МАССИВ
+// ============================================================
+function buildDictionaryArray(dict) {
+    const result = [];
+    for (const [id, data] of Object.entries(dict)) {
+        result.push({
+            id: id,
+            word: data.name || id,
+            url: 'frazeologizm.html?id=' + id,
+            group: data.semantic_group || 'Без группы'
+        });
     }
+    return result;
+}
 
-    // ------------------------------------------------------------
-    // ПРЕОБРАЗОВАНИЕ ОБЪЕКТА В МАССИВ ДЛЯ ОТОБРАЖЕНИЯ
-    // ------------------------------------------------------------
-    function buildDictionaryArray(dict) {
-        const result = [];
-        for (const [id, data] of Object.entries(dict)) {
-            result.push({
-                id: id,
-                word: data.name || id,
-                url: 'frazeologizm.html?id=' + id,
-                group: data.semantic_group || 'Без группы'
-            });
+// ============================================================
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// ============================================================
+function getCleanWord(word) {
+    let cleaned = word.replace(/^[\s\(\[]+/, '');
+    return cleaned || word;
+}
+
+function getFirstLetter(word) {
+    const clean = getCleanWord(word);
+    for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (/[а-яёa-z]/i.test(ch)) {
+            return ch.toUpperCase();
         }
-        return result;
+    }
+    return '';
+}
+
+function sortWords(arr) {
+    return arr.slice().sort((a, b) => {
+        const cleanA = getCleanWord(a.word);
+        const cleanB = getCleanWord(b.word);
+        return cleanA.localeCompare(cleanB, 'ru');
+    });
+}
+
+function getUniqueGroups(arr) {
+    const groups = [...new Set(arr.map(item => item.group))];
+    return groups.sort((a, b) => a.localeCompare(b, 'ru'));
+}
+
+// ============================================================
+// РЕНДЕРИНГ
+// ============================================================
+function renderList(words, containerId) {
+    const container = document.getElementById(containerId);
+    if (!words || words.length === 0) {
+        container.innerHTML = '<div class="empty-msg">📭 Ничего не найдено</div>';
+        return;
+    }
+    let html = '';
+    words.forEach(item => {
+        const safeWord = item.word.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const groupTag = item.group ? `<span class="word-group-tag">${item.group}</span>` : '';
+        html += `<a href="${item.url}">${safeWord} ${groupTag}</a>`;
+    });
+    container.innerHTML = html;
+}
+
+function renderAlphabet(words) {
+    const alphabetContainer = document.getElementById('alphabet');
+    const letters = [...new Set(words.map(item => getFirstLetter(item.word)))];
+    letters.sort((a, b) => a.localeCompare(b, 'ru'));
+
+    if (letters.length === 0 || (letters.length === 1 && letters[0] === '')) {
+        alphabetContainer.innerHTML = '<span style="color:#999;">Нет слов</span>';
+        return;
     }
 
-    // ------------------------------------------------------------
-    // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
-    // ------------------------------------------------------------
-    function getCleanWord(word) {
-        let cleaned = word.replace(/^[\s\(\[]+/, '');
-        return cleaned || word;
-    }
-
-    function getFirstLetter(word) {
-        const clean = getCleanWord(word);
-        for (let i = 0; i < clean.length; i++) {
-            const ch = clean[i];
-            if (/[а-яёa-z]/i.test(ch)) {
-                return ch.toUpperCase();
-            }
+    let html = '';
+    letters.forEach(letter => {
+        if (letter) {
+            html += `<a href="#" data-letter="${letter}">${letter}</a>`;
         }
-        return '';
-    }
+    });
+    alphabetContainer.innerHTML = html;
 
-    function sortWords(arr) {
-        return arr.slice().sort((a, b) => {
-            const cleanA = getCleanWord(a.word);
-            const cleanB = getCleanWord(b.word);
-            return cleanA.localeCompare(cleanB, 'ru');
-        });
-    }
-
-    function getUniqueGroups(arr) {
-        const groups = [...new Set(arr.map(item => item.group))];
-        return groups.sort((a, b) => a.localeCompare(b, 'ru'));
-    }
-
-    // ------------------------------------------------------------
-    // РЕНДЕРИНГ
-    // ------------------------------------------------------------
-    function renderList(words, containerId) {
-        const container = document.getElementById(containerId);
-        if (!words || words.length === 0) {
-            container.innerHTML = '<div class="empty-msg">📭 Ничего не найдено</div>';
-            return;
-        }
-        let html = '';
-        words.forEach(item => {
-            const safeWord = item.word.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            const groupTag = item.group ? `<span class="word-group-tag">${item.group}</span>` : '';
-            html += `<a href="${item.url}">${safeWord} ${groupTag}</a>`;
-        });
-        container.innerHTML = html;
-    }
-
-    function renderAlphabet(words) {
-        const alphabetContainer = document.getElementById('alphabet');
-        const letters = [...new Set(words.map(item => getFirstLetter(item.word)))];
-        letters.sort((a, b) => a.localeCompare(b, 'ru'));
-
-        if (letters.length === 0 || (letters.length === 1 && letters[0] === '')) {
-            alphabetContainer.innerHTML = '<span style="color:#999;">Нет слов</span>';
-            return;
-        }
-
-        let html = '';
-        letters.forEach(letter => {
-            if (letter) {
-                html += `<a href="#" data-letter="${letter}">${letter}</a>`;
-            }
-        });
-        alphabetContainer.innerHTML = html;
-
-        alphabetContainer.querySelectorAll('a[data-letter]').forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                const letter = this.dataset.letter;
-                const filtered = currentDictionaryArray.filter(item =>
-                    getFirstLetter(item.word) === letter
-                );
-                const sorted = sortWords(filtered);
-                renderList(sorted, 'wordListAlphabet');
-                document.getElementById('searchInput').value = '';
-                
-                document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
-                this.classList.add('active-letter');
-                
-                updateStats(sorted.length);
-            });
-        });
-    }
-
-    function renderGroups(words) {
-        const groupContainer = document.getElementById('groupList');
-        const groups = getUniqueGroups(words);
-
-        if (groups.length === 0) {
-            groupContainer.innerHTML = '<span style="color:#999;">Нет групп</span>';
-            document.getElementById('groupCount').textContent = '0';
-            return;
-        }
-
-        let html = '';
-        groups.forEach(group => {
-            const count = words.filter(item => item.group === group).length;
-            html += `<a href="#" data-group="${group}">${group} <span class="group-count">(${count})</span></a>`;
-        });
-        groupContainer.innerHTML = html;
-        document.getElementById('groupCount').textContent = groups.length;
-
-        groupContainer.querySelectorAll('a[data-group]').forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                const group = this.dataset.group;
-                const filtered = currentDictionaryArray.filter(item => item.group === group);
-                const sorted = sortWords(filtered);
-                renderList(sorted, 'wordListGroups');
-                document.getElementById('searchInput').value = '';
-                
-                document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
-                this.classList.add('active-group');
-                
-                updateStats(sorted.length);
-            });
-        });
-    }
-
-    function updateStats(shown) {
-        document.getElementById('totalCount').textContent = currentDictionaryArray.length;
-        document.getElementById('shownCount').textContent = shown || currentDictionaryArray.length;
-    }
-
-    function searchWords(query, targetTab) {
-        const trimmed = query.trim().toLowerCase();
-        let results = currentDictionaryArray;
-        
-        if (trimmed !== '') {
-            results = currentDictionaryArray.filter(item =>
-                item.word.toLowerCase().includes(trimmed)
+    alphabetContainer.querySelectorAll('a[data-letter]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const letter = this.dataset.letter;
+            const filtered = currentDictionaryArray.filter(item =>
+                getFirstLetter(item.word) === letter
             );
-        }
-        
-        const sorted = sortWords(results);
-        
-        if (targetTab === 'alphabet' || !targetTab) {
+            const sorted = sortWords(filtered);
             renderList(sorted, 'wordListAlphabet');
+            document.getElementById('searchInput').value = '';
+            
             document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
-        } else {
-            renderList(sorted, 'wordListGroups');
-            document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
-        }
-        
-        updateStats(sorted.length);
-        return sorted;
-    }
-
-    function switchTab(tabName) {
-        document.querySelectorAll('.nav-tabs button').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === tabName);
+            this.classList.add('active-letter');
+            
+            updateStats(sorted.length);
         });
-        
-        document.getElementById('alphabetTab').classList.toggle('hidden', tabName !== 'alphabet');
-        document.getElementById('groupsTab').classList.toggle('hidden', tabName !== 'groups');
-        
-        document.getElementById('searchInput').value = '';
-        
-        if (tabName === 'alphabet') {
-            const sorted = sortWords(currentDictionaryArray);
-            renderList(sorted, 'wordListAlphabet');
-            updateStats(sorted.length);
-            document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
-        } else {
-            const sorted = sortWords(currentDictionaryArray);
+    });
+}
+
+function renderGroups(words) {
+    const groupContainer = document.getElementById('groupList');
+    const groups = getUniqueGroups(words);
+
+    if (groups.length === 0) {
+        groupContainer.innerHTML = '<span style="color:#999;">Нет групп</span>';
+        document.getElementById('groupCount').textContent = '0';
+        return;
+    }
+
+    let html = '';
+    groups.forEach(group => {
+        const count = words.filter(item => item.group === group).length;
+        html += `<a href="#" data-group="${group}">${group} <span class="group-count">(${count})</span></a>`;
+    });
+    groupContainer.innerHTML = html;
+    document.getElementById('groupCount').textContent = groups.length;
+
+    groupContainer.querySelectorAll('a[data-group]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const group = this.dataset.group;
+            const filtered = currentDictionaryArray.filter(item => item.group === group);
+            const sorted = sortWords(filtered);
             renderList(sorted, 'wordListGroups');
-            updateStats(sorted.length);
+            document.getElementById('searchInput').value = '';
+            
             document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
-        }
-    }
-
-    // ------------------------------------------------------------
-    // ОБНОВЛЕНИЕ ДАННЫХ (при изменении в localStorage)
-    // ------------------------------------------------------------
-    function refreshData() {
-        const dict = loadDictionary();
-        currentDictionaryArray = buildDictionaryArray(dict);
-        
-        renderAlphabet(currentDictionaryArray);
-        renderGroups(currentDictionaryArray);
-        
-        const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
-        if (activeTab === 'alphabet') {
-            const sorted = sortWords(currentDictionaryArray);
-            renderList(sorted, 'wordListAlphabet');
+            this.classList.add('active-group');
+            
             updateStats(sorted.length);
-        } else {
-            const sorted = sortWords(currentDictionaryArray);
-            renderList(sorted, 'wordListGroups');
-            updateStats(sorted.length);
-        }
-    }
+        });
+    });
+}
 
-    // ------------------------------------------------------------
-    // ИНИЦИАЛИЗАЦИЯ
-    // ------------------------------------------------------------
-    let currentDictionaryArray = [];
+function updateStats(shown) {
+    document.getElementById('totalCount').textContent = currentDictionaryArray.length;
+    document.getElementById('shownCount').textContent = shown || currentDictionaryArray.length;
+}
 
-    // Загружаем данные
-    const dict = loadDictionary();
-    currentDictionaryArray = buildDictionaryArray(dict);
-
-    const sortedAll = sortWords(currentDictionaryArray);
+// ============================================================
+// ОБНОВЛЕНИЕ ИНТЕРФЕЙСА
+// ============================================================
+function refreshUI() {
+    currentDictionaryArray = buildDictionaryArray(dictionary);
     
     renderAlphabet(currentDictionaryArray);
     renderGroups(currentDictionaryArray);
     
-    renderList(sortedAll, 'wordListAlphabet');
-    renderList(sortedAll, 'wordListGroups');
-    updateStats(sortedAll.length);
+    const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+    if (activeTab === 'alphabet') {
+        const sorted = sortWords(currentDictionaryArray);
+        renderList(sorted, 'wordListAlphabet');
+        updateStats(sorted.length);
+    } else {
+        const sorted = sortWords(currentDictionaryArray);
+        renderList(sorted, 'wordListGroups');
+        updateStats(sorted.length);
+    }
+}
 
-    // Обработчики вкладок
+// ============================================================
+// ПОИСК
+// ============================================================
+function searchWords(query, targetTab) {
+    const trimmed = query.trim().toLowerCase();
+    let results = currentDictionaryArray;
+    
+    if (trimmed !== '') {
+        results = currentDictionaryArray.filter(item =>
+            item.word.toLowerCase().includes(trimmed)
+        );
+    }
+    
+    const sorted = sortWords(results);
+    
+    if (targetTab === 'alphabet' || !targetTab) {
+        renderList(sorted, 'wordListAlphabet');
+        document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+    } else {
+        renderList(sorted, 'wordListGroups');
+        document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+    }
+    
+    updateStats(sorted.length);
+    return sorted;
+}
+
+// ============================================================
+// ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+// ============================================================
+function switchTab(tabName) {
     document.querySelectorAll('.nav-tabs button').forEach(btn => {
-        btn.addEventListener('click', function() {
-            switchTab(this.dataset.tab);
-        });
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
+    
+    document.getElementById('alphabetTab').classList.toggle('hidden', tabName !== 'alphabet');
+    document.getElementById('groupsTab').classList.toggle('hidden', tabName !== 'groups');
+    
+    document.getElementById('searchInput').value = '';
+    
+    if (tabName === 'alphabet') {
+        const sorted = sortWords(currentDictionaryArray);
+        renderList(sorted, 'wordListAlphabet');
+        updateStats(sorted.length);
+        document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+    } else {
+        const sorted = sortWords(currentDictionaryArray);
+        renderList(sorted, 'wordListGroups');
+        updateStats(sorted.length);
+        document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+    }
+}
 
-    // Поиск
-    document.getElementById('searchBtn').addEventListener('click', function() {
-        const query = document.getElementById('searchInput').value;
+// ============================================================
+// ОБРАБОТЧИКИ
+// ============================================================
+document.querySelectorAll('.nav-tabs button').forEach(btn => {
+    btn.addEventListener('click', function() {
+        switchTab(this.dataset.tab);
+    });
+});
+
+document.getElementById('searchBtn').addEventListener('click', function() {
+    const query = document.getElementById('searchInput').value;
+    const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+    searchWords(query, activeTab);
+});
+
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const query = this.value;
         const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
         searchWords(query, activeTab);
-    });
+    }
+});
 
-    document.getElementById('searchInput').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const query = this.value;
-            const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
-            searchWords(query, activeTab);
-        }
-    });
+document.getElementById('clearBtn').addEventListener('click', function() {
+    document.getElementById('searchInput').value = '';
+    const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
+    const sorted = sortWords(currentDictionaryArray);
+    
+    if (activeTab === 'alphabet') {
+        renderList(sorted, 'wordListAlphabet');
+        document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
+    } else {
+        renderList(sorted, 'wordListGroups');
+        document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
+    }
+    updateStats(sorted.length);
+});
 
-    document.getElementById('clearBtn').addEventListener('click', function() {
-        document.getElementById('searchInput').value = '';
+document.getElementById('searchInput').addEventListener('input', function() {
+    if (this.value.trim() === '') {
         const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
         const sorted = sortWords(currentDictionaryArray);
         
@@ -613,48 +615,27 @@ loadData();
             document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
         }
         updateStats(sorted.length);
-    });
+    }
+});
 
-    document.getElementById('searchInput').addEventListener('input', function() {
-        if (this.value.trim() === '') {
-            const activeTab = document.querySelector('.nav-tabs button.active').dataset.tab;
-            const sorted = sortWords(currentDictionaryArray);
-            
-            if (activeTab === 'alphabet') {
-                renderList(sorted, 'wordListAlphabet');
-                document.querySelectorAll('.alphabet a').forEach(el => el.classList.remove('active-letter'));
-            } else {
-                renderList(sorted, 'wordListGroups');
-                document.querySelectorAll('.group-list a').forEach(el => el.classList.remove('active-group'));
-            }
-            updateStats(sorted.length);
-        }
-    });
+// ============================================================
+// ДОСТУП РЕДАКТОРА
+// ============================================================
+document.getElementById('editorAccess').addEventListener('click', function(e) {
+    e.preventDefault();
+    const password = prompt('Введите пароль для доступа к редактору:');
+    if (password === '19122025') {
+        window.location.href = 'redactor.html';
+    } else if (password !== null) {
+        alert('❌ Неверный пароль. Доступ запрещён.');
+    }
+});
 
-    // ------------------------------------------------------------
-    // ДОСТУП РЕДАКТОРА (пароль 19122025)
-    // ------------------------------------------------------------
-    document.getElementById('editorAccess').addEventListener('click', function(e) {
-        e.preventDefault();
-        const password = prompt('Введите пароль для доступа к редактору:');
-        if (password === '19122025') {
-            window.location.href = 'redactor.html';
-        } else if (password !== null) {
-            alert('Неверный пароль. Доступ запрещён.');
-        }
-    });
-
-    // ------------------------------------------------------------
-    // СЛУШАЕМ ИЗМЕНЕНИЯ В localStorage (для синхронизации)
-    // ------------------------------------------------------------
-    window.addEventListener('storage', function(e) {
-        if (e.key === STORAGE_KEY) {
-            refreshData();
-        }
-    });
-
-    console.log('📚 Словарь фразеологизмов загружен');
-    console.log('📚 Всего фразеологизмов:', currentDictionaryArray.length);
+// ============================================================
+// ЗАПУСК
+// ============================================================
+loadData();
+console.log('📚 Словарь загружен');
 </script>
  
 </body>

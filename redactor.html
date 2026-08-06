@@ -108,9 +108,6 @@
             min-height: 60px;
             resize: vertical;
         }
-        .form-grid .full-width {
-            grid-column: 1 / -1;
-        }
         .form-grid .hint {
             font-size: 12px;
             color: #999;
@@ -304,10 +301,10 @@
         <textarea id="etymologyField" rows="3" placeholder="Происхождение фразеологизма..."></textarea>
         
         <label for="synonymsField">Синонимы (через запятую):</label>
-        <input type="text" id="synonymsField" placeholder="не человек, а золото", "чудо как хорош">
-
+        <input type="text" id="synonymsField" placeholder="старомодный чудак, реликт прошлого">
+        
         <label for="antonymsField">Антонимы (через запятую):</label>
-        <input type="text" id="antonymsField" placeholder="никуда не годится", "отвращение">
+        <input type="text" id="antonymsField" placeholder="модник, современный человек">
         
         <label>Примеры употребления:</label>
         <div class="list-input-area" id="examplesContainer">
@@ -325,36 +322,41 @@
     </div>
     
     <div class="import-export">
-        <span style="color:#999;font-size:13px;">💡 При импорте вся текущая база будет заменена</span>
+        <span style="color:#999;font-size:13px;">💡 Данные синхронизируются автоматически</span>
     </div>
     
     <a href="index.html" class="back-link">← Вернуться к словарю</a>
 </div>
 
 <script>
-    // ------------------------------------------------------------
-    // КЛЮЧ ДЛЯ localStorage
-    // ------------------------------------------------------------
-    const STORAGE_KEY = 'phrase_dictionary';
+// ============================================================
+// 🔑 НАСТРОЙКИ — ВСТАВЬТЕ СВОИ ДАННЫЕ!
+// ============================================================
+const GITHUB_TOKEN = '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';
+const REPO_OWNER = ' anikatrixy ';
+const REPO_NAME = 'anikatrixy';
+const FILE_PATH = 'data.json';
+const BRANCH = 'main';
+// ============================================================
 
-    // ------------------------------------------------------------
-    // ПОЛНАЯ БАЗА ДАННЫХ (РЕЗЕРВНАЯ)
-    // ------------------------------------------------------------
-    const DEFAULT_DICTIONARY = {
-        "belaya-vorona": {
-            name: "Белая ворона",
-            syntax: "Фразеологизм со структурой словосочетания: Именной тип (A+N)",
-            components: [
-                { word: "Белый", concept: "1. Цвета снега, молока, мела; 2. Очень светлый; светлее, чем обычно бывает определяемый этим словом предмет; 3. Лишённый интенсивности, дополнительной окраски или необычайно яркий, слепящий (о свете, освещении или источнике такого света, освещения); 4. Чистый." },
-                { word: "Ворона", concept: "1. Птица с чёрным или серовато-чёрным оперением, родственная во́рону, но живущая обычно около жилища человека; 2. Разг.-сниж. О рассеянном, невнимательном человеке; ротозей." }
-            ],
-            meaning: "Человек, резко выделяющийся чем-либо среди окружающих его людей, отличающийся чем-либо, не похожий на них.",
-            semantic_group: "Характеристика человека / социальная оценка",
-            semgram_class: "Субстантивный (именной) фразеологизм – выполняет в предложении роль подлежащего, дополнения или именной части сказуемого. Относится к классу «лицо».",
-            etymology: "Фразеологизм «белая ворона» (человек, резко отличающийся от окружающих) обязан своей этимологией римскому поэту Ювеналу (I–II век н.э.). В его 7-й сатире есть строка: «Раб может стать царём, пленник – триумфатором. Редко, но бывает… такая ворона белая». Ювенал имел в виду, что белые вороны в природе встречаются исключительно редко (из-за альбинизма), поэтому это стало символом уникального исключения. В русский язык выражение попало через латинскую поговорку «rara avis» (редкая птица), но закрепилось именно в дословном переводе как «белая ворона», став устойчивым оборотом с оттенком чуждости и непохожести.",
-            synonyms: ["не такой как все", "чудак", "оригинал", "белая кость", "выпадающий из общей массы"],
-            antonyms: ["свой в доску", "как все", "средний", "обычный", "стандартный"],
-            examples: [
+// ------------------------------------------------------------
+// БАЗА ДАННЫХ (ВСТАВЬТЕ ВСЮ ВАШУ БАЗУ)
+// ------------------------------------------------------------
+const FULL_DICTIONARY = {
+    "belaya-vorona": {
+        name: "Белая ворона",
+        syntax: "Фразеологизм со структурой словосочетания: Именной тип (A+N)",
+        components: [
+            { word: "Белый", concept: "1. Цвета снега, молока, мела..." },
+            { word: "Ворона", concept: "1. Птица с чёрным или серовато-чёрным оперением..." }
+        ],
+        meaning: "Человек, резко выделяющийся чем-либо среди окружающих...",
+        semantic_group: "Характеристика человека / социальная оценка",
+        semgram_class: "Субстантивный (именной) фразеологизм...",
+        etymology: "Фразеологизм «белая ворона» обязан своей этимологией римскому поэту Ювеналу...",
+        synonyms: ["не такой как все", "чудак", "оригинал"],
+        antonyms: ["свой в доску", "как все", "средний"],
+examples: [
                 "«Он решил остаться в «Вилла-Родэ» до утра и, чтобы как-нибудь скоротать время и не чувствовать себя белой вороной, перестал отказываться от шампанского (И. Кремлев Большевики).»"
             ]
         },
@@ -1057,358 +1059,370 @@
         }
     };
 
-    // ------------------------------------------------------------
-    // РАБОТА С localStorage
-    // ------------------------------------------------------------
-    function loadDictionary() {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                if (Object.keys(parsed).length > 0) {
-                    return parsed;
-                }
-            }
-        } catch (e) {
-            console.warn('Ошибка загрузки из localStorage, использую резервную базу');
-        }
-        // Если данных нет или они повреждены — сохраняем резервную
-        saveDictionary(DEFAULT_DICTIONARY);
-        return DEFAULT_DICTIONARY;
-    }
+// ------------------------------------------------------------
+let dictionary = {};
 
-    function saveDictionary(data) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {
-            console.error('Ошибка сохранения в localStorage:', e);
-        }
-    }
-
-    // ------------------------------------------------------------
-    // ГЛОБАЛЬНАЯ ПЕРЕМЕННАЯ С ТЕКУЩЕЙ БАЗОЙ
-    // ------------------------------------------------------------
-    let dictionary = loadDictionary();
-
-    // ------------------------------------------------------------
-    // 2. ФУНКЦИИ ДЛЯ РАБОТЫ С КОМПОНЕНТАМИ И ПРИМЕРАМИ
-    // ------------------------------------------------------------
-    
-    function addComponent(word = '', concept = '') {
-        const container = document.getElementById('componentsContainer');
-        const row = document.createElement('div');
-        row.className = 'list-item-row component-row';
-        row.innerHTML = `
-            <input type="text" placeholder="Слово" value="${word}" class="component-word">
-            <input type="text" placeholder="Понятие / значение" value="${concept}" class="component-concept">
-            <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
-        `;
-        container.insertBefore(row, container.lastElementChild);
-    }
-    
-    function addExample(text = '') {
-        const container = document.getElementById('examplesContainer');
-        const row = document.createElement('div');
-        row.className = 'list-item-row';
-        row.innerHTML = `
-            <input type="text" placeholder="Пример употребления" value="${text}" class="example-text">
-            <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
-        `;
-        container.insertBefore(row, container.lastElementChild);
-    }
-    
-    function loadComponents(components) {
-        const container = document.getElementById('componentsContainer');
-        while (container.children.length > 1) {
-            container.removeChild(container.firstChild);
-        }
-        if (components && components.length > 0) {
-            components.forEach(comp => {
-                addComponent(comp.word || '', comp.concept || '');
-            });
-        }
-    }
-    
-    function loadExamples(examples) {
-        const container = document.getElementById('examplesContainer');
-        while (container.children.length > 1) {
-            container.removeChild(container.firstChild);
-        }
-        if (examples && examples.length > 0) {
-            examples.forEach(ex => {
-                addExample(ex || '');
-            });
-        }
-    }
-    
-    function collectComponents() {
-        const rows = document.querySelectorAll('#componentsContainer .component-row');
-        const result = [];
-        rows.forEach(row => {
-            const word = row.querySelector('.component-word').value.trim();
-            const concept = row.querySelector('.component-concept').value.trim();
-            if (word || concept) {
-                result.push({ word: word || '—', concept: concept || '—' });
-            }
-        });
-        return result;
-    }
-    
-    function collectExamples() {
-        const rows = document.querySelectorAll('#examplesContainer .list-item-row:not(.component-row)');
-        const result = [];
-        rows.forEach(row => {
-            const text = row.querySelector('.example-text').value.trim();
-            if (text) {
-                result.push(text);
-            }
-        });
-        return result;
-    }
-    
-    // ------------------------------------------------------------
-    // 3. ФУНКЦИИ РАБОТЫ С ФОРМОЙ
-    // ------------------------------------------------------------
-    
-    function generateId(name) {
-        if (!name) {
-            document.getElementById('idField').value = '';
-            return;
-        }
-        const translit = {
-            'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'e',
-            'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
-            'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
-            'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sch',
-            'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
-        };
-        
-        let id = name.toLowerCase()
-            .replace(/[\[\]\(\)]/g, '')
-            .replace(/[^а-яёa-z0-9\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-');
-        
-        id = id.split('').map(ch => translit[ch] || ch).join('');
-        id = id.replace(/^-+/, '').replace(/-+$/, '');
-        
-        if (!id) id = 'new-phrase';
-        
-        document.getElementById('idField').value = id;
-    }
-    
-    function loadSelect() {
-        const select = document.getElementById('phraseSelect');
-        const currentValue = select.value;
-        select.innerHTML = '<option value="">-- Выберите фразеологизм для редактирования --</option>';
-        Object.keys(dictionary).sort().forEach(id => {
-            const option = document.createElement('option');
-            option.value = id;
-            option.textContent = `${id} — ${dictionary[id].name}`;
-            select.appendChild(option);
-        });
-        if (currentValue && dictionary[currentValue]) {
-            select.value = currentValue;
-        }
-    }
-    
-    function loadPhrase(id) {
-        const data = dictionary[id];
-        if (!data) return;
-        document.getElementById('idField').value = id;
-        document.getElementById('nameField').value = data.name || '';
-        document.getElementById('syntaxField').value = data.syntax || '';
-        loadComponents(data.components || []);
-        document.getElementById('meaningField').value = data.meaning || '';
-        document.getElementById('semanticGroupField').value = data.semantic_group || '';
-        document.getElementById('semgramClassField').value = data.semgram_class || '';
-        document.getElementById('etymologyField').value = data.etymology || '';
-        document.getElementById('synonymsField').value = (data.synonyms || []).join(', ');
-        document.getElementById('antonymsField').value = (data.antonyms || []).join(', ');
-        loadExamples(data.examples || []);
-        showStatus('info', 'Загружены данные для: ' + id);
-    }
-    
-    function clearForm() {
-        document.getElementById('idField').value = '';
-        document.getElementById('nameField').value = '';
-        document.getElementById('syntaxField').value = '';
-        const compContainer = document.getElementById('componentsContainer');
-        while (compContainer.children.length > 1) {
-            compContainer.removeChild(compContainer.firstChild);
-        }
-        document.getElementById('meaningField').value = '';
-        document.getElementById('semanticGroupField').value = '';
-        document.getElementById('semgramClassField').value = '';
-        document.getElementById('etymologyField').value = '';
-        document.getElementById('synonymsField').value = '';
-        document.getElementById('antonymsField').value = '';
-        const exContainer = document.getElementById('examplesContainer');
-        while (exContainer.children.length > 1) {
-            exContainer.removeChild(exContainer.firstChild);
-        }
-        document.getElementById('phraseSelect').value = '';
-        hideStatus();
-    }
-    
-    function createNew() {
-        clearForm();
-        document.getElementById('nameField').focus();
-        showStatus('info', 'Введите название — ID сгенерируется автоматически');
-    }
-    
-    function showStatus(type, message) {
-        const status = document.getElementById('status');
-        status.className = 'status ' + type;
-        status.textContent = message;
-        status.style.display = 'block';
-        setTimeout(() => { status.style.display = 'none'; }, 8000);
-    }
-    
-    function hideStatus() {
-        document.getElementById('status').style.display = 'none';
-    }
-    
-    // ------------------------------------------------------------
-    // 4. СОХРАНЕНИЕ
-    // ------------------------------------------------------------
-    
-    function savePhrase() {
-        try {
-            const id = document.getElementById('idField').value.trim();
-            if (!id) {
-                showStatus('error', '❌ Сначала введите название — ID сгенерируется автоматически');
-                return;
-            }
-            
-            const name = document.getElementById('nameField').value.trim();
-            if (!name) {
-                showStatus('error', '❌ Введите название фразеологизма');
-                return;
-            }
-            
-            const components = collectComponents();
-            const examples = collectExamples();
-            
-            const synonyms = document.getElementById('synonymsField').value
-                .split(',')
-                .map(s => s.trim())
-                .filter(s => s);
-            
-            const antonyms = document.getElementById('antonymsField').value
-                .split(',')
-                .map(s => s.trim())
-                .filter(s => s);
-            
-            const data = {
-                name: name,
-                syntax: document.getElementById('syntaxField').value.trim(),
-                components: components,
-                meaning: document.getElementById('meaningField').value.trim(),
-                semantic_group: document.getElementById('semanticGroupField').value.trim(),
-                semgram_class: document.getElementById('semgramClassField').value.trim(),
-                etymology: document.getElementById('etymologyField').value.trim(),
-                synonyms: synonyms,
-                antonyms: antonyms,
-                examples: examples
-            };
-            
-            dictionary[id] = data;
-            saveDictionary(dictionary);
-            loadSelect();
-            document.getElementById('phraseSelect').value = id;
-            showStatus('success', '✅ Фразеологизм "' + name + '" успешно сохранён!');
-            
-        } catch (e) {
-            showStatus('error', '❌ Ошибка при сохранении: ' + e.message);
-        }
-    }
-    
-    function deletePhrase() {
-        const id = document.getElementById('phraseSelect').value;
-        if (!id || !dictionary[id]) {
-            showStatus('error', '❌ Выберите фразеологизм для удаления');
-            return;
-        }
-        if (!confirm('Вы уверены, что хотите удалить "' + dictionary[id].name + '"?')) {
-            return;
-        }
-        delete dictionary[id];
-        saveDictionary(dictionary);
-        loadSelect();
-        clearForm();
-        showStatus('success', '✅ Фразеологизм удалён');
-    }
-    
-    // ------------------------------------------------------------
-    // 5. ЭКСПОРТ / ИМПОРТ
-    // ------------------------------------------------------------
-    
-    function exportData() {
-        const json = JSON.stringify(dictionary, null, 2);
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'dictionary_backup_' + new Date().toISOString().slice(0,10) + '.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showStatus('success', '✅ Данные экспортированы');
-    }
-    
-    function importData(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                const data = JSON.parse(e.target.result);
-                if (typeof data === 'object' && !Array.isArray(data)) {
-                    dictionary = data;
-                    saveDictionary(dictionary);
-                    loadSelect();
-                    clearForm();
-                    showStatus('success', '✅ Данные успешно импортированы! Всего фразеологизмов: ' + Object.keys(dictionary).length);
-                } else {
-                    showStatus('error', '❌ Неверный формат файла. Ожидается объект');
-                }
-            } catch (err) {
-                showStatus('error', '❌ Ошибка при импорте: ' + err.message);
-            }
-        };
-        reader.readAsText(file);
-        event.target.value = '';
-    }
-    
-    // ------------------------------------------------------------
-    // 6. ОБРАБОТЧИКИ СОБЫТИЙ
-    // ------------------------------------------------------------
-    
-    document.getElementById('phraseSelect').addEventListener('change', function() {
-        if (this.value && dictionary[this.value]) {
-            loadPhrase(this.value);
+// ------------------------------------------------------------
+// ЗАГРУЗКА ДАННЫХ
+// ------------------------------------------------------------
+async function loadFromGitHub() {
+    try {
+        const response = await fetch('data.json');
+        if (!response.ok) throw new Error('Файл не найден');
+        const data = await response.json();
+        if (data && Object.keys(data).length > 0) {
+            dictionary = data;
         } else {
-            clearForm();
+            dictionary = JSON.parse(JSON.stringify(FULL_DICTIONARY));
+            await saveToGitHub(dictionary);
         }
-    });
-    
-    // ------------------------------------------------------------
-    // 7. ИНИЦИАЛИЗАЦИЯ
-    // ------------------------------------------------------------
-    
+    } catch (error) {
+        const localData = loadFromLocal();
+        if (localData && Object.keys(localData).length > 0) {
+            dictionary = localData;
+        } else {
+            dictionary = JSON.parse(JSON.stringify(FULL_DICTIONARY));
+        }
+    }
     loadSelect();
+    checkUrlParam();
+}
+
+// ------------------------------------------------------------
+// СОХРАНЕНИЕ
+// ------------------------------------------------------------
+async function saveToGitHub(data) {
+    try {
+        const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}`;
+        const getResponse = await fetch(getUrl, {
+            headers: { 'Authorization': `token ${GITHUB_TOKEN}` }
+        });
+        
+        let sha = null;
+        if (getResponse.ok) {
+            const fileInfo = await getResponse.json();
+            sha = fileInfo.sha;
+        }
+        
+        const jsonString = JSON.stringify(data, null, 2);
+        const content = btoa(unescape(encodeURIComponent(jsonString)));
+        
+        const putUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`;
+        const putResponse = await fetch(putUrl, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `token ${GITHUB_TOKEN}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                message: 'Обновление словаря',
+                content: content,
+                sha: sha,
+                branch: BRANCH
+            })
+        });
+        
+        if (!putResponse.ok) {
+            const error = await putResponse.json();
+            throw new Error(error.message || 'Ошибка');
+        }
+        
+        saveToLocal(data);
+        showStatus('success', '✅ Сохранено');
+        return true;
+    } catch (error) {
+        showStatus('error', '❌ Ошибка сохранения');
+        saveToLocal(data);
+        return false;
+    }
+}
+
+// ------------------------------------------------------------
+// localStorage (резерв)
+// ------------------------------------------------------------
+const LOCAL_STORAGE_KEY = 'phrase_dictionary_local';
+
+function saveToLocal(data) {
+    try { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+function loadFromLocal() {
+    try {
+        const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (stored) return JSON.parse(stored);
+    } catch (e) {}
+    return null;
+}
+
+// ------------------------------------------------------------
+// ФУНКЦИИ ФОРМЫ
+// ------------------------------------------------------------
+function addComponent(word = '', concept = '') {
+    const container = document.getElementById('componentsContainer');
+    const row = document.createElement('div');
+    row.className = 'list-item-row component-row';
+    row.innerHTML = `
+        <input type="text" placeholder="Слово" value="${word}" class="component-word">
+        <input type="text" placeholder="Понятие / значение" value="${concept}" class="component-concept">
+        <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
+    `;
+    container.insertBefore(row, container.lastElementChild);
+}
+
+function addExample(text = '') {
+    const container = document.getElementById('examplesContainer');
+    const row = document.createElement('div');
+    row.className = 'list-item-row';
+    row.innerHTML = `
+        <input type="text" placeholder="Пример употребления" value="${text}" class="example-text">
+        <button type="button" class="btn-remove-item" onclick="this.parentElement.remove()">✕</button>
+    `;
+    container.insertBefore(row, container.lastElementChild);
+}
+
+function loadComponents(components) {
+    const container = document.getElementById('componentsContainer');
+    while (container.children.length > 1) container.removeChild(container.firstChild);
+    if (components && components.length > 0) {
+        components.forEach(comp => addComponent(comp.word || '', comp.concept || ''));
+    }
+}
+
+function loadExamples(examples) {
+    const container = document.getElementById('examplesContainer');
+    while (container.children.length > 1) container.removeChild(container.firstChild);
+    if (examples && examples.length > 0) {
+        examples.forEach(ex => addExample(ex || ''));
+    }
+}
+
+function collectComponents() {
+    const rows = document.querySelectorAll('#componentsContainer .component-row');
+    const result = [];
+    rows.forEach(row => {
+        const word = row.querySelector('.component-word').value.trim();
+        const concept = row.querySelector('.component-concept').value.trim();
+        if (word || concept) result.push({ word: word || '—', concept: concept || '—' });
+    });
+    return result;
+}
+
+function collectExamples() {
+    const rows = document.querySelectorAll('#examplesContainer .list-item-row:not(.component-row)');
+    const result = [];
+    rows.forEach(row => {
+        const text = row.querySelector('.example-text').value.trim();
+        if (text) result.push(text);
+    });
+    return result;
+}
+
+function generateId(name) {
+    if (!name) {
+        document.getElementById('idField').value = '';
+        return;
+    }
+    const translit = {
+        'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e',
+        'ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m',
+        'н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u',
+        'ф':'f','х':'h','ц':'ts','ч':'ch','ш':'sh','щ':'sch',
+        'ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+    };
     
+    let id = name.toLowerCase()
+        .replace(/[\[\]\(\)]/g, '')
+        .replace(/[^а-яёa-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+    
+    id = id.split('').map(ch => translit[ch] || ch).join('');
+    id = id.replace(/^-+/, '').replace(/-+$/, '');
+    if (!id) id = 'new-phrase';
+    document.getElementById('idField').value = id;
+}
+
+function loadSelect() {
+    const select = document.getElementById('phraseSelect');
+    const currentValue = select.value;
+    select.innerHTML = '<option value="">-- Выберите фразеологизм для редактирования --</option>';
+    Object.keys(dictionary).sort().forEach(id => {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = `${id} — ${dictionary[id].name}`;
+        select.appendChild(option);
+    });
+    if (currentValue && dictionary[currentValue]) select.value = currentValue;
+}
+
+function loadPhrase(id) {
+    const data = dictionary[id];
+    if (!data) return;
+    document.getElementById('idField').value = id;
+    document.getElementById('nameField').value = data.name || '';
+    document.getElementById('syntaxField').value = data.syntax || '';
+    loadComponents(data.components || []);
+    document.getElementById('meaningField').value = data.meaning || '';
+    document.getElementById('semanticGroupField').value = data.semantic_group || '';
+    document.getElementById('semgramClassField').value = data.semgram_class || '';
+    document.getElementById('etymologyField').value = data.etymology || '';
+    document.getElementById('synonymsField').value = (data.synonyms || []).join(', ');
+    document.getElementById('antonymsField').value = (data.antonyms || []).join(', ');
+    loadExamples(data.examples || []);
+}
+
+function clearForm() {
+    document.getElementById('idField').value = '';
+    document.getElementById('nameField').value = '';
+    document.getElementById('syntaxField').value = '';
+    const compContainer = document.getElementById('componentsContainer');
+    while (compContainer.children.length > 1) compContainer.removeChild(compContainer.firstChild);
+    document.getElementById('meaningField').value = '';
+    document.getElementById('semanticGroupField').value = '';
+    document.getElementById('semgramClassField').value = '';
+    document.getElementById('etymologyField').value = '';
+    document.getElementById('synonymsField').value = '';
+    document.getElementById('antonymsField').value = '';
+    const exContainer = document.getElementById('examplesContainer');
+    while (exContainer.children.length > 1) exContainer.removeChild(exContainer.firstChild);
+    document.getElementById('phraseSelect').value = '';
+    hideStatus();
+}
+
+function createNew() {
+    clearForm();
+    document.getElementById('nameField').focus();
+}
+
+function showStatus(type, message) {
+    const status = document.getElementById('status');
+    status.className = 'status ' + type;
+    status.textContent = message;
+    status.style.display = 'block';
+    setTimeout(() => { status.style.display = 'none'; }, 3000);
+}
+
+function hideStatus() { document.getElementById('status').style.display = 'none'; }
+
+function checkUrlParam() {
     const urlParams = new URLSearchParams(window.location.search);
     const idFromUrl = urlParams.get('id');
     if (idFromUrl && dictionary[idFromUrl]) {
         document.getElementById('phraseSelect').value = idFromUrl;
         loadPhrase(idFromUrl);
     }
+}
+
+// ------------------------------------------------------------
+// СОХРАНЕНИЕ И УДАЛЕНИЕ
+// ------------------------------------------------------------
+function savePhrase() {
+    try {
+        const id = document.getElementById('idField').value.trim();
+        if (!id) { showStatus('error', '❌ Введите название'); return; }
+        
+        const name = document.getElementById('nameField').value.trim();
+        if (!name) { showStatus('error', '❌ Введите название'); return; }
+        
+        const components = collectComponents();
+        const examples = collectExamples();
+        
+        const synonyms = document.getElementById('synonymsField').value.split(',').map(s => s.trim()).filter(s => s);
+        const antonyms = document.getElementById('antonymsField').value.split(',').map(s => s.trim()).filter(s => s);
+        
+        const data = {
+            name: name,
+            syntax: document.getElementById('syntaxField').value.trim(),
+            components: components,
+            meaning: document.getElementById('meaningField').value.trim(),
+            semantic_group: document.getElementById('semanticGroupField').value.trim(),
+            semgram_class: document.getElementById('semgramClassField').value.trim(),
+            etymology: document.getElementById('etymologyField').value.trim(),
+            synonyms: synonyms,
+            antonyms: antonyms,
+            examples: examples
+        };
+        
+        dictionary[id] = data;
+        
+        saveToGitHub(dictionary).then(success => {
+            if (success) {
+                loadSelect();
+                document.getElementById('phraseSelect').value = id;
+                showStatus('success', '✅ Сохранено');
+            }
+        });
+        
+    } catch (e) {
+        showStatus('error', '❌ Ошибка');
+    }
+}
+
+function deletePhrase() {
+    const id = document.getElementById('phraseSelect').value;
+    if (!id || !dictionary[id]) { showStatus('error', '❌ Выберите фразеологизм'); return; }
+    if (!confirm('Удалить "' + dictionary[id].name + '"?')) return;
+    delete dictionary[id];
     
-    console.log('📝 Редактор фразеологизмов загружен');
-    console.log('📚 Всего фразеологизмов:', Object.keys(dictionary).length);
+    saveToGitHub(dictionary).then(success => {
+        if (success) {
+            loadSelect();
+            clearForm();
+            showStatus('success', '✅ Удалено');
+        }
+    });
+}
+
+function exportData() {
+    const json = JSON.stringify(dictionary, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dictionary_backup_' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showStatus('success', '✅ Экспортировано');
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (typeof data === 'object' && !Array.isArray(data)) {
+                dictionary = data;
+                saveToGitHub(dictionary).then(success => {
+                    if (success) {
+                        loadSelect();
+                        clearForm();
+                        showStatus('success', '✅ Импортировано');
+                    }
+                });
+            } else {
+                showStatus('error', '❌ Неверный формат');
+            }
+        } catch (err) {
+            showStatus('error', '❌ Ошибка');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+// ------------------------------------------------------------
+document.getElementById('phraseSelect').addEventListener('change', function() {
+    if (this.value && dictionary[this.value]) loadPhrase(this.value);
+    else clearForm();
+});
+
+// ------------------------------------------------------------
+loadFromGitHub();
 </script>
 </body>
 </html>
+

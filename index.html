@@ -322,22 +322,29 @@
     const STORAGE_KEY = 'phrase_dictionary';
 
     // ------------------------------------------------------------
-    // ЗАГРУЗКА ДАННЫХ ИЗ localStorage
-    // ------------------------------------------------------------
-    function loadDictionary() {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                if (Object.keys(parsed).length > 0) {
-                    return parsed;
-                }
-            }
-        } catch (e) {
-            console.warn('Ошибка загрузки из localStorage');
-        }
-        // Если в localStorage пусто — возвращаем пустой объект
-        return {};
+    // ===== ЗАГРУЗКА ДАННЫХ ИЗ data.json =====
+let dictionary = {};
+let currentArray = [];
+
+async function loadData() {
+    try {
+        const response = await fetch('data.json');
+        const data = await response.json();
+        dictionary = data;
+        refreshUI();
+        console.log('✅ Данные загружены из data.json (' + Object.keys(dictionary).length + ' записей)');
+    } catch (error) {
+        console.error('❌ Ошибка загрузки data.json:', error);
+        // Если файл не найден — показываем пустой список
+        dictionary = {};
+        refreshUI();
+    }
+}
+
+// ВСЮ ОСТАЛЬНУЮ ЛОГИКУ (renderAlphabet, renderList и т.д.) ОСТАВЛЯЕМ БЕЗ ИЗМЕНЕНИЙ
+
+// ЗАПУСКАЕМ ЗАГРУЗКУ
+loadData();
     }
 
     // ------------------------------------------------------------
